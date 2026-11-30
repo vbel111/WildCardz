@@ -17,7 +17,7 @@ const config: ExpoConfig = {
   backgroundColor: '#1F2BD6',
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
-    supportsTablet: false,
+    supportsTablet: true,
     requireFullScreen: false,
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,

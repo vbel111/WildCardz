@@ -1,6 +1,7 @@
+-- This setup can be rerun if an earlier SQL Editor run applied only part of it.
 create schema if not exists wildcardz_private;
 
-create table wildcardz_private.rooms (
+create table if not exists wildcardz_private.rooms (
   id uuid primary key default gen_random_uuid(),
   code text not null check (code ~ '^[A-HJ-NP-Z]{4}$'),
   host_id uuid not null,
@@ -8,9 +9,9 @@ create table wildcardz_private.rooms (
   closed_at timestamptz,
   state jsonb not null default '{"game":null,"settings":null}'
 );
-create unique index wz_open_room_code on wildcardz_private.rooms (code) where closed_at is null;
+create unique index if not exists wz_open_room_code on wildcardz_private.rooms (code) where closed_at is null;
 
-create table wildcardz_private.members (
+create table if not exists wildcardz_private.members (
   room_id uuid not null references wildcardz_private.rooms on delete cascade,
   player_id uuid not null,
   name text not null,
@@ -20,14 +21,14 @@ create table wildcardz_private.members (
   primary key (room_id, player_id)
 );
 
-create table wildcardz_private.blocks (
+create table if not exists wildcardz_private.blocks (
   blocker_id uuid not null,
   blocked_id uuid not null,
   primary key (blocker_id, blocked_id)
 );
-create index wz_blocks_reverse on wildcardz_private.blocks (blocked_id, blocker_id);
+create index if not exists wz_blocks_reverse on wildcardz_private.blocks (blocked_id, blocker_id);
 
-create table wildcardz_private.answers (
+create table if not exists wildcardz_private.answers (
   room_id uuid not null references wildcardz_private.rooms on delete cascade,
   round_key text not null,
   player_id uuid not null,
@@ -36,7 +37,7 @@ create table wildcardz_private.answers (
 );
 
 -- Review these two tables from the Supabase dashboard. Mobile roles cannot read them.
-create table public.wz_moderation_reports (
+create table if not exists public.wz_moderation_reports (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   room_id uuid not null,
@@ -49,7 +50,7 @@ create table public.wz_moderation_reports (
   unique (room_id, reporter_id, player_id, content_key)
 );
 
-create table public.wz_online_suspensions (
+create table if not exists public.wz_online_suspensions (
   player_id uuid primary key,
   suspended_until timestamptz not null
 );
@@ -58,33 +59,33 @@ alter table public.wz_moderation_reports enable row level security;
 alter table public.wz_online_suspensions enable row level security;
 revoke all on public.wz_moderation_reports, public.wz_online_suspensions from public, anon, authenticated;
 
-create function wildcardz_private.clean(value text) returns text
+create or replace function wildcardz_private.clean(value text) returns text
 language sql immutable set search_path = '' as $$
   select trim(regexp_replace(normalize(coalesce(value, ''), NFKC), '[[:space:]]+', ' ', 'g'));
 $$;
 
-create function wildcardz_private.allowed(value text) returns boolean
+create or replace function wildcardz_private.allowed(value text) returns boolean
 language sql immutable set search_path = '' as $$
   select not (
     regexp_replace(lower(value), '[^[:alnum:]@!*]+', ' ', 'g')
       ~ '(^| )(f ?[u*] ?c ?k[[:alpha:]]*|sh[i1!]t[[:alpha:]]*|b[i1!]tch[[:alpha:]]*|c[u*]nt[[:alpha:]]*|n[i1!]gg[ae][[:alpha:]]*|f[a@]gg?[o0]t[[:alpha:]]*|wh[o0]re[[:alpha:]]*|sl[u*]t[[:alpha:]]*|r[a@]p(e|es|ist|ists)|kill yourself)( |$)'
     or value ~* '(https?://|www\.|[[:alnum:]_.+%-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}|(^|[[:space:]])@[[:alnum:]_]{2,}|([0-9][ ().+-]*){7})'
-    or value ~ '[​‌‍‪-‮⁦-⁩﻿]'
+    or value ~ U&'[\200B\200C\200D\202A-\202E\2066-\2069\FEFF]'
   );
 $$;
 
-create function wildcardz_private.answer_key(value text) returns text
+create or replace function wildcardz_private.answer_key(value text) returns text
 language sql immutable set search_path = '' as $$
   select regexp_replace(lower(value), '[^[:alnum:]]', '', 'g');
 $$;
 
-create function wildcardz_private.suspended(player uuid) returns boolean
+create or replace function wildcardz_private.suspended(player uuid) returns boolean
 language sql stable set search_path = '' as $$
   select exists (select 1 from public.wz_online_suspensions s
                  where s.player_id = player and s.suspended_until > now());
 $$;
 
-create function wildcardz_private.roster(room wildcardz_private.rooms) returns jsonb
+create or replace function wildcardz_private.roster(room wildcardz_private.rooms) returns jsonb
 language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', m.player_id, 'name', m.name,
     'host', m.player_id = room.host_id, 'joinedAt', extract(epoch from m.joined_at) * 1000)
@@ -94,12 +95,12 @@ language sql stable set search_path = '' as $$
     and not wildcardz_private.suspended(m.player_id);
 $$;
 
-create function wildcardz_private.emit(room_id uuid, player_id uuid, kind text, payload jsonb) returns void
+create or replace function wildcardz_private.emit(room_id uuid, player_id uuid, kind text, payload jsonb) returns void
 language sql set search_path = '' as $$
   select realtime.send(payload, kind, 'wz-online:' || room_id || ':' || player_id, true);
 $$;
 
-create function wildcardz_private.publish(room wildcardz_private.rooms, kind text, payload jsonb) returns void
+create or replace function wildcardz_private.publish(room wildcardz_private.rooms, kind text, payload jsonb) returns void
 language plpgsql set search_path = '' as $$
 declare recipient uuid;
 begin
@@ -121,11 +122,20 @@ begin
 end;
 $$;
 
-create policy wz_receive_own_room_events on realtime.messages for select to authenticated
-  using (extension = 'broadcast' and split_part(realtime.topic(), ':', 1) = 'wz-online'
-    and split_part(realtime.topic(), ':', 3) = (select auth.uid())::text);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies where schemaname = 'realtime' and tablename = 'messages'
+      and policyname = 'wz_receive_own_room_events'
+  ) then
+    create policy wz_receive_own_room_events on realtime.messages for select to authenticated
+      using (extension = 'broadcast' and split_part(realtime.topic(), ':', 1) = 'wz-online'
+        and split_part(realtime.topic(), ':', 3) = (select auth.uid())::text);
+  end if;
+end;
+$$;
 
-create function public.wz_online_enter(p_code text, p_name text, p_host boolean) returns jsonb
+create or replace function public.wz_online_enter(p_code text, p_name text, p_host boolean) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   player uuid := auth.uid();
@@ -186,7 +196,7 @@ begin
 end;
 $$;
 
-create function public.wz_online_command(p_room uuid, p_kind text, p_data jsonb default '{}') returns jsonb
+create or replace function public.wz_online_command(p_room uuid, p_kind text, p_data jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   player uuid := auth.uid();
@@ -354,7 +364,7 @@ begin
 end;
 $$;
 
-create function public.wz_online_delete_guest() returns void
+create or replace function public.wz_online_delete_guest() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   player uuid := auth.uid();
@@ -398,3 +408,5 @@ revoke all on function public.wz_online_command(uuid, text, jsonb) from public, 
 revoke all on function public.wz_online_delete_guest() from public, anon, authenticated;
 grant execute on function public.wz_online_enter(text, text, boolean), public.wz_online_command(uuid, text, jsonb) to authenticated;
 grant execute on function public.wz_online_delete_guest() to authenticated;
+
+notify pgrst, 'reload schema';

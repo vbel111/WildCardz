@@ -167,7 +167,25 @@ export async function manageSubscriptionUrl(): Promise<string | null> {
   }
 }
 
-/* ───────────── Promo / reviewer codes ───────────── */
+/* ───────────── Apple offer codes (iOS) ───────────── */
+
+/**
+ * iOS: opens Apple's own "Redeem Code" sheet for the App Store offer codes we create in
+ * App Store Connect (subscriptions and the lifetime unlock). Apple applies the code to the
+ * user's Apple ID; RevenueCat's customer-info listener then unlocks VIP automatically.
+ */
+export async function presentAppleRedeemSheet(): Promise<boolean> {
+  if (Platform.OS !== 'ios' || !usePurchases.getState().configured) return false;
+  try {
+    await Purchases.presentCodeRedemptionSheet();
+    return true;
+  } catch (e) {
+    console.warn('[purchases] redeem sheet failed', e);
+    return false;
+  }
+}
+
+/* ───────────── Promo / reviewer codes (Android) ───────────── */
 
 // FNV-1a hashes of the accepted codes (upper-cased, spaces and dashes removed),
 // so the codes themselves aren't sitting in the app as plain text.
@@ -186,6 +204,8 @@ export const normaliseCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-
 
 /** Unlocks VIP on this device when the code is valid. */
 export function redeemCode(raw: string): boolean {
+  // iOS must use Apple offer codes (guideline 3.1.1); see presentAppleRedeemSheet.
+  if (Platform.OS === 'ios') return false;
   const code = normaliseCode(raw);
   if (code.length < 6 || !PROMO_HASHES.has(fnv1a(code))) return false;
   usePurchases.setState({ promoVip: true, isVip: true });

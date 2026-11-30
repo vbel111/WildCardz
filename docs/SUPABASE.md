@@ -21,6 +21,8 @@ Wildcardz uses Supabase for private code-based Trivia and Bluff rooms. Players j
    where suspended_until <= now();
    ```
 
+If the SQL Editor already ran part of the migration, paste the entire current file into a fresh query and run it together. It fills in missing objects, keeps existing rows, and reloads the API schema cache.
+
 ## Review reports
 
 Open `wz_moderation_reports` in the Supabase Table Editor and filter for an empty `reviewed_at`. Assign an owner to check the queue and support inbox every day. Prioritize threats and other urgent reports. The report shows the reported stage name or answer and the guest ID. To suspend a guest from online play, add their `player_id` and the end time to `wz_online_suspensions`. Set `reviewed_at` when you have handled a report. The two tables are restricted to operators with project access.

@@ -1,12 +1,12 @@
 import { type ReactNode, useState } from 'react';
-import { Alert, Linking, Pressable, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, fonts, gameMeta, type GameId } from '@/theme';
 import { BackButton, Body, Display, Eyebrow, Screen, SettingRow, Toggle, TopBar } from '@/components/ui';
 import { useSettings } from '@/stores/settings';
 import { GameTutorial } from '@/components/tutorial/GameTutorial';
 import { Icon } from '@/components/Icon';
-import { manageSubscriptionUrl, redeemCode, restore, usePurchases } from '@/services/purchases';
+import { manageSubscriptionUrl, presentAppleRedeemSheet, redeemCode, restore, usePurchases } from '@/services/purchases';
 import { fx } from '@/services/feedback';
 import { appVersion, emailSupport, openUrl, PRIVACY_URL, rateApp, TERMS_URL } from '@/services/links';
 
@@ -61,6 +61,16 @@ export default function Settings() {
     }
   };
 
+  // iOS: Apple's redeem sheet for App Store offer codes. Android: our in-app code box.
+  const onRedeemPress = async () => {
+    if (Platform.OS === 'ios') {
+      const shown = await presentAppleRedeemSheet();
+      if (!shown) Alert.alert('Redeem unavailable', 'Please try again later.');
+      return;
+    }
+    setCodeOpen((o) => !o);
+  };
+
   const onRestore = async () => {
     const r = await restore();
     Alert.alert(
@@ -111,7 +121,7 @@ export default function Settings() {
       <Group title="VIP">
         <SettingRow title={isVip ? 'Manage my pass' : 'Get the VIP pass'} onPress={isVip ? onManage : () => router.push('/paywall')} />
         <SettingRow title="Restore purchases" onPress={onRestore} />
-        <SettingRow title="Redeem a code" subtitle={isVip ? 'VIP is active' : undefined} onPress={() => setCodeOpen((o) => !o)} last={!codeOpen} />
+        <SettingRow title="Redeem a code" subtitle={isVip ? 'VIP is active' : undefined} onPress={onRedeemPress} last={!codeOpen} />
         {codeOpen ? (
           <View style={{ flexDirection: 'row', gap: 8, padding: 12 }}>
             <TextInput
