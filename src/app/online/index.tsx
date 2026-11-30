@@ -1,13 +1,14 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, fonts } from '@/theme';
-import { BackButton, Body, Display, GameButton, Label, Panel, Screen, TopBar } from '@/components/ui';
+import { BackButton, Body, Display, GameButton, Label, OutlineButton, Panel, Screen, TopBar } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { onlineAvailable, useRoom } from '@/services/online';
+import { deleteOnlineGuest, onlineAvailable, useRoom } from '@/services/online';
 import { useSettings } from '@/stores/settings';
 import { usePlayers, cleanName, MAX_NAME } from '@/stores/players';
 import { fx } from '@/services/feedback';
+import { emailSupport } from '@/services/links';
 
 const CODE_LETTERS = /[^A-HJ-NP-Z]/g;
 
@@ -19,17 +20,18 @@ export default function Online() {
   const [name, setName] = useState(savedName || firstPlayer);
   const [code, setCode] = useState('');
   const [waiting, setWaiting] = useState<'host' | 'join' | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const codeInput = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
-    if (waiting && room.status === 'lobby') {
+    if (waiting && (room.status === 'lobby' || room.status === 'playing')) {
       setWaiting(null);
-      router.push('/online/lobby');
+      router.push(room.status === 'playing' ? '/online/play' : '/online/lobby');
     }
     if (waiting && room.status === 'error') setWaiting(null);
   }, [room.status, waiting]);
 
-  const nameOk = cleanName(name).length > 0;
+  const nameOk = !deleting && cleanName(name).length > 0;
 
   const host = () => {
     const n = cleanName(name);
@@ -44,6 +46,26 @@ export default function Online() {
     setWaiting('join');
     room.join(code, n);
   };
+
+  const deleteGuest = () => Alert.alert('Delete online guest data?',
+    'This deletes your online guest profile, stage name, and blocks. You can play online again as a new guest.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete guest data', style: 'destructive', onPress: async () => {
+          setDeleting(true);
+          try {
+            await deleteOnlineGuest();
+            setSavedName('');
+            setName('');
+            Alert.alert('Online guest data deleted');
+          } catch {
+            Alert.alert('Could not delete guest data', 'Please try again.');
+          } finally {
+            setDeleting(false);
+          }
+        },
+      },
+    ]);
 
   if (!onlineAvailable) {
     return (
@@ -63,6 +85,7 @@ export default function Online() {
       <TopBar left={<BackButton onPress={() => { room.leave(); router.back(); }} />} />
       <Display size={56}>GO LIVE</Display>
       <Body bold>Everyone plays on their own phone. Best for Bluff and Trivia.</Body>
+      <Body size={14} color={colors.muted}>Keep stage names and Bluff answers respectful. Leave personal details out.</Body>
 
       <Label size={20} style={{ marginTop: 4 }}>YOUR STAGE NAME</Label>
       <TextInput
@@ -76,6 +99,11 @@ export default function Online() {
         accessibilityLabel="Your stage name"
         style={{ height: 56, borderRadius: 12, backgroundColor: colors.deep, paddingHorizontal: 16, color: colors.white, fontFamily: fonts.bodyBold, fontSize: 17 }}
       />
+      {room.error ? (
+        <Body bold color={colors.yellow} accessibilityLiveRegion="polite">
+          {room.error}
+        </Body>
+      ) : null}
 
       <Pressable
         accessibilityRole="button"
@@ -143,12 +171,9 @@ export default function Online() {
           accessibilityLabel="Room code"
           style={{ position: 'absolute', opacity: 0, height: 1, width: 1 }}
         />
-        {room.error ? (
-          <Body bold color={colors.yellow} accessibilityLiveRegion="polite">
-            {room.error}
-          </Body>
-        ) : null}
       </Panel>
+      <OutlineButton label="Contact support" onPress={() => emailSupport('Wildcardz online safety')} />
+      <OutlineButton label="Delete online guest data" disabled={!!waiting || deleting} onPress={deleteGuest} />
     </Screen>
   );
 }

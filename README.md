@@ -58,7 +58,7 @@ See `docs/REVENUECAT.md`. Short version: create products in Play Console → add
 
 ## 4. Online rooms (Supabase)
 
-See `docs/SUPABASE.md`. Create a free Supabase project, copy the URL and anon key into `.env`. No tables are needed: rooms use Realtime broadcast + presence channels. Without these keys the app hides online play gracefully.
+Follow `docs/SUPABASE.md` to set up guest sessions, private Realtime rooms, and the moderation queue. Without the Supabase keys the app hides online play.
 
 ## 5. Release to Google Play
 

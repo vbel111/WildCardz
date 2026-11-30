@@ -6,6 +6,7 @@ import { colors, fonts } from '@/theme';
 import { Body, Buzzer, Display, Eyebrow, GameButton, IconButton, Label, Panel, Pill, PromptCard, Row, Screen, TopBar } from '@/components/ui';
 import { TimerRing } from '@/components/TimerRing';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { OnlinePlayerMenu, ReportAnswer } from '@/components/OnlineSafety';
 import { useRoom, type BluffGame, type OnlinePlayer, type TriviaGame } from '@/services/online';
 import { fx } from '@/services/feedback';
 import { onGameFinished } from '@/services/review';
@@ -26,6 +27,7 @@ export default function OnlinePlay() {
   useKeepAwake();
   const room = useRoom();
   const { game, me, players } = room;
+  const [showPlayers, setShowPlayers] = useState(false);
 
   useEffect(() => {
     if (room.status === 'lobby') router.replace('/online/lobby');
@@ -68,13 +70,19 @@ export default function OnlinePlay() {
   const top = (
     <TopBar
       left={<IconButton icon="close" label="Leave" onPress={leave} />}
-      right={<Pill label={`${game.kind.toUpperCase()} · ${game.phase === 'final' ? 'FINAL' : `${game.round} OF ${game.total}`}`} />}
+      right={<Row>
+        <Pill label={`${game.kind.toUpperCase()} · ${game.phase === 'final' ? 'FINAL' : `${game.round} OF ${game.total}`}`} />
+        <IconButton icon="users" label="Players and safety" onPress={() => setShowPlayers(true)} />
+      </Row>}
     />
   );
 
-  if (game.phase === 'final') return <Final top={top} game={game} players={players} isHost={me.host} onNext={room.next} />;
-  if (game.kind === 'trivia') return <Trivia top={top} game={game} me={me} players={players} />;
-  return <Bluff top={top} game={game} me={me} players={players} />;
+  return <>
+    {game.phase === 'final' ? <Final top={top} game={game} players={players} isHost={me.host} onNext={room.next} />
+      : game.kind === 'trivia' ? <Trivia top={top} game={game} me={me} players={players} />
+      : <Bluff top={top} game={game} me={me} players={players} />}
+    <OnlinePlayerMenu target={showPlayers ? 'roster' : null} onClose={() => setShowPlayers(false)} />
+  </>;
 }
 
 /* ───────────── Trivia ───────────── */
@@ -217,7 +225,6 @@ function Bluff({ top, game, me, players }: { top: ReactNode; game: BluffGame; me
         >
           {top}
           <ConnectionBanner />
-      <ConnectionBanner />
           <Row style={{ justifyContent: 'space-between' }}>
             <Body bold color={colors.white}>
               Only you can see this
@@ -257,7 +264,7 @@ function Bluff({ top, game, me, players }: { top: ReactNode; game: BluffGame; me
     return (
       <Screen scroll footer={<Body center bold color={colors.white}>{myVote ? `Vote in. ${done} of ${players.length} voted.` : 'Tap the one you think is real.'}</Body>}>
         {top}
-      <ConnectionBanner />
+        <ConnectionBanner />
         <Row style={{ justifyContent: 'space-between' }}>
           <Display size={44} style={{ flex: 1 }}>
             WHICH ONE IS REAL?
@@ -269,31 +276,34 @@ function Bluff({ top, game, me, players }: { top: ReactNode; game: BluffGame; me
           {choices.map((o) => {
             const on = myVote === o.id;
             return (
-              <Pressable
-                key={o.id}
-                disabled={!!myVote}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={o.text}
-                onPress={() => {
-                  fx.tap();
-                  room.act({ type: 'vote', optionId: o.id });
-                }}
-                style={{
-                  minHeight: 64,
-                  borderRadius: 14,
-                  backgroundColor: on ? colors.pink : colors.navy,
-                  borderBottomWidth: 5,
-                  borderBottomColor: on ? colors.pinkShade : colors.deep,
-                  paddingHorizontal: 18,
-                  justifyContent: 'center',
-                  opacity: myVote && !on ? 0.6 : 1,
-                }}
-              >
-                <Label size={24} color={on ? colors.ink : colors.white}>
-                  {o.text.toUpperCase()}
-                </Label>
-              </Pressable>
+              <Row key={o.id}>
+                <Pressable
+                  disabled={!!myVote}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={o.text}
+                  onPress={() => {
+                    fx.tap();
+                    room.act({ type: 'vote', optionId: o.id });
+                  }}
+                  style={{
+                    flex: 1,
+                    minHeight: 64,
+                    borderRadius: 14,
+                    backgroundColor: on ? colors.pink : colors.navy,
+                    borderBottomWidth: 5,
+                    borderBottomColor: on ? colors.pinkShade : colors.deep,
+                    paddingHorizontal: 18,
+                    justifyContent: 'center',
+                    opacity: myVote && !on ? 0.6 : 1,
+                  }}
+                >
+                  <Label size={24} color={on ? colors.ink : colors.white}>
+                    {o.text.toUpperCase()}
+                  </Label>
+                </Pressable>
+                {!o.real ? <ReportAnswer roundKey={game.roundKey} text={o.text} /> : null}
+              </Row>
             );
           })}
         </View>
@@ -339,7 +349,10 @@ function Bluff({ top, game, me, players }: { top: ReactNode; game: BluffGame; me
           const fooled = Object.entries(game.votes).filter(([, id]) => id === o.id).map(([v]) => name(v));
           return (
             <Panel key={o.id} style={{ gap: 2 }}>
-              <Label size={21}>"{o.text.toUpperCase()}"</Label>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Label size={21} style={{ flex: 1 }}>"{o.text.toUpperCase()}"</Label>
+                {o.by.some((id) => id !== me.id) ? <ReportAnswer roundKey={game.roundKey} text={o.text} /> : null}
+              </Row>
               <Body size={13}>
                 {o.by.map(name).join(' & ')} · {fooled.length ? `fooled ${fooled.join(', ')}` : 'fooled nobody'}
               </Body>

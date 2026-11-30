@@ -43,9 +43,9 @@ Answer honestly. Expected outcome: **Teen / PEGI 12–16** with the 18+ decks be
 
 ## Data safety form (Play)
 - Data collected: **Purchase history** (via RevenueCat) – purpose: app functionality (unlocking VIP). Not shared for ads.
-- **App activity / in-app content** (stage names and answers in online rooms) – sent to other players during a session, not stored. Mark "processed ephemerally".
+- **App activity / in-app content** (online stage names, answers, and abuse reports) – used to run rooms and review reports. Room and moderation records are stored for the periods in the privacy policy.
 - No location, contacts, personal identifiers, photos, audio or device IDs for advertising.
-- Data encrypted in transit: **Yes**. Users can request deletion: no account data is stored (local data deletes with the app).
+- Data encrypted in transit: **Yes**. Users can delete their online guest profile in **Go Live → Delete online guest data**. Local data deletes with the app.
 
 ## Target audience
 Select **13–15, 16–17 and 18+** (not under 13). Ads: **No**.
@@ -63,4 +63,4 @@ Select **13–15, 16–17 and 18+** (not under 13). Ads: **No**.
 - [ ] Internal testing → Closed testing (new personal accounts need **12 testers for 14 days** before production)
 
 ## Apple App Store (when your developer account is back)
-The project is already configured for iOS (`bundleIdentifier`, landscape for charades, encryption flag). Create the same products in App Store Connect, add the `appl_` key as `EXPO_PUBLIC_RC_IOS_KEY`, then `eas build -p ios` and `eas submit -p ios`. Apple's age rating will likely be **17+** because of the 18+ decks.
+The project is already configured for iOS (`bundleIdentifier`, landscape for charades, encryption flag). Create the same products in App Store Connect and add the `appl_` key as `EXPO_PUBLIC_RC_IOS_KEY`. Set up moderated online rooms using `docs/SUPABASE.md`. Complete the current App Store Connect age-rating and privacy questions using the bundled decks and online features, then run `eas build -p ios` and `eas submit -p ios`.

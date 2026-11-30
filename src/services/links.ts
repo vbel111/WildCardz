@@ -6,7 +6,7 @@ import Constants from 'expo-constants';
 
 export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://wildcardz.app/privacy';
 export const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL ?? 'https://wildcardz.app/terms';
-export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? 'support@wildcardz.app';
+export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? 'xelpap@gmail.com';
 
 export const appVersion = () => Constants.expoConfig?.version ?? '1.0.0';
 

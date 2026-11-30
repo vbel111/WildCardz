@@ -1,21 +1,33 @@
-# Online rooms setup (Supabase Realtime)
+# Online rooms and moderation
 
-Online rooms don't need a database. Each room is a Realtime channel (`wz-room-CODE`):
-- **Presence** lists who is in the room.
-- **Broadcast** carries the game: the host's phone runs the game and sends the state; other phones send their answers, fakes and votes.
+Wildcardz uses Supabase for private code-based Trivia and Bluff rooms. Players join as guests without entering an email address. The app keeps the guest session on the device so blocks and room removals survive reconnects. The host's phone still runs the game.
 
-## Setup
-1. Create a project at supabase.com (the free plan is fine to start).
-2. Project Settings → API: copy the **Project URL** and the **anon public** key.
-3. Put them in `.env`:
+## Set up before shipping
+
+1. Apply [the moderation migration](../supabase/migrations/202611300001_online_moderation.sql) to the Supabase project for this build.
+2. Enable anonymous sign-ins under Authentication. Keep Supabase's anonymous sign-in rate limit in place.
+3. In Realtime settings, turn off **Allow public access**. The old Wildcardz room protocol uses public channels and will stop working on this project. Coordinate the update if an older build is live, or use a separate project for the moderated build during rollout.
+4. Set `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and `EXPO_PUBLIC_SUPPORT_EMAIL` for the app build. Use a publishable client key in the anon-key variable. Configure a monitored support inbox and publish the updated support, terms, and privacy pages.
+5. Enable Supabase Cron and set a job to run this cleanup hourly. Supabase database Broadcast keeps its own delivery records for up to three days.
+
+   ```sql
+   delete from wildcardz_private.rooms
+   where created_at < now() - interval '24 hours';
+
+   delete from public.wz_moderation_reports
+   where created_at < now() - interval '30 days';
+
+   delete from public.wz_online_suspensions
+   where suspended_until <= now();
    ```
-   EXPO_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-   EXPO_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-   ```
-4. Realtime is on by default. Nothing else to configure.
 
-## Limits to know
-- Each player is one Realtime connection. The free plan has caps on concurrent connections and monthly messages (check the current numbers on Supabase's pricing page) — upgrade when you outgrow it.
-- Rooms hold up to 12 players. Codes are 4 letters (no I or O).
-- If the host leaves, the room closes for everyone.
-- Online supports **Trivia** and **Bluff** (the games where secret answers matter). The other three games are designed for one shared phone.
+## Review reports
+
+Open `wz_moderation_reports` in the Supabase Table Editor and filter for an empty `reviewed_at`. Assign an owner to check the queue and support inbox every day. Prioritize threats and other urgent reports. The report shows the reported stage name or answer and the guest ID. To suspend a guest from online play, add their `player_id` and the end time to `wz_online_suspensions`. Set `reviewed_at` when you have handled a report. The two tables are restricted to operators with project access.
+
+## Verify on devices
+
+- Use one host and at least two guests. Try a rejected stage name and Bluff answer, then submit a clean replacement. Confirm that the rejected text never appears on another device.
+- Report a player in the lobby and a Bluff answer while voting. Check that the reports show up in the dashboard. Check that reporting before the reveal keeps the author's name off the voting screen.
+- Remove a guest and try to rejoin from the same installation. Block a guest and try to enter a shared room on a later game. Check that ordinary reconnects still resume gameplay.
+- Test online Trivia, host disconnect/return, and guest deletion from **Go Live → Delete online guest data**. Include the online menu paths and multiplayer test steps in App Review notes.

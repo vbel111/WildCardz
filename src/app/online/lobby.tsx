@@ -5,6 +5,7 @@ import { colors } from '@/theme';
 import { Body, Buzzer, Eyebrow, GameButton, IconButton, Label, OutlineButton, Row, Screen, Segmented, TopBar } from '@/components/ui';
 import { Marquee } from '@/components/Marquee';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
+import { OnlinePlayerMenu } from '@/components/OnlineSafety';
 import { MAX_ONLINE, useRoom } from '@/services/online';
 import { triviaCategories } from '@/data/trivia';
 import { canUse } from '@/data/types';
@@ -16,6 +17,7 @@ export default function Lobby() {
   const isVip = usePurchases((s) => s.isVip);
   const [kind, setKind] = useState<'bluff' | 'trivia'>('bluff');
   const [rounds, setRounds] = useState(5);
+  const [playerMenu, setPlayerMenu] = useState<string | null>(null);
 
   const isHost = !!room.me?.host;
 
@@ -111,7 +113,7 @@ export default function Lobby() {
         </Body>
       </Row>
       <View style={{ gap: 8 }}>
-        {room.players.map((p, i) => (
+        {room.players.map((p) => (
           <Row key={p.id} gap={12} style={{ minHeight: 58, borderRadius: 14, backgroundColor: colors.navy, paddingHorizontal: 10 }}>
             <Buzzer name={p.name} color={p.color} size={42} />
             <Label size={22} style={{ flex: 1 }} numberOfLines={1}>
@@ -121,6 +123,7 @@ export default function Lobby() {
             <Body bold size={13} color={p.host ? colors.yellow : colors.mint}>
               {p.host ? 'HOST' : 'READY'}
             </Body>
+            {p.id !== room.me?.id ? <IconButton icon="users" label={`Manage ${p.name}`} onPress={() => setPlayerMenu(p.id)} /> : null}
           </Row>
         ))}
       </View>
@@ -156,6 +159,7 @@ export default function Lobby() {
       ) : (
         <OutlineButton label="Leave room" onPress={leave} />
       )}
+      <OnlinePlayerMenu target={playerMenu} onClose={() => setPlayerMenu(null)} />
     </Screen>
   );
 }
