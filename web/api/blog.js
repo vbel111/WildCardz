@@ -38,7 +38,22 @@ function prose(body,site){
 function coverSource(site,p){
  return mediaUrl(site,p?.cover)
 }
-const pageLayouts={"wildcardz/one-phone-charades":function charades({title,sections}){
+const pageLayouts={"wildcardz/charades-for-four":function four({title,sections}){
+ const [intro,rules,play,score,access]=sections
+ const turns=[
+ ['Sun 1 → Sun 2','Peeling a banana','Walking a stubborn dog','Trying to wrap a giant present'],
+ ['Moon 1 → Moon 2','Brushing your teeth','Flying a runaway kite','Carrying a birthday cake on a rocking boat'],
+ ['Sun 2 → Sun 1','Combing your hair','Catching a slippery fish','Putting up a tent in the wind'],
+ ['Moon 2 → Moon 1','Washing your hands','Opening a stuck jar','Hanging a picture that keeps tilting']
+ ]
+ const board=turns.map(([team,...clues],i)=>'<section><h3>'+(i+1)+' · '+team+'</h3>'+clues.map((word,n)=>'<details name="hidden-clue"><summary>Clue '+(n+1)+'</summary><b>'+word+'</b></details>').join('')+'<label>Points <select aria-label="Points for turn '+(i+1)+'"><option>–</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label></section>').join('')
+ return {
+ thumbnail:'<div style="min-height:280px;height:100%;display:grid;place-content:center;background:#0a0f5c;font:46px/1.2 Anton;text-align:center"><span style="color:#ffe14d">SUN &nbsp; 5</span><span style="color:#4bf0b5">MOON &nbsp; 4</span><span style="font:700 16px system-ui;margin-top:16px">FOUR PLAYERS · 12 CLUES</span></div>',
+ css:`.four{max-width:900px;margin:44px auto 78px}.four p{max-width:710px}.four h2{color:#ffe14d;margin-top:48px}.turns{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:28px 0}.turns section{background:#0a0f5c;border-radius:24px;padding:20px;border-top:8px solid #ffe14d}.turns section:nth-child(even){border-color:#4bf0b5}.turns h3{font-size:32px}.turns details{padding:12px;background:#212b89;border-radius:12px;margin-bottom:10px}.turns summary{cursor:pointer}.turns b{display:block;font-size:24px;color:#ffe14d;padding:14px 0}.turns select{font:inherit;padding:6px 14px;border-radius:10px;margin-left:8px}.turns label{display:block;margin-top:20px}@media(max-width:640px){.turns{grid-template-columns:1fr}}`,
+ html:`<div class="four"><small>Game night / 2 vs 2</small><h1>${title}</h1>${intro.html}<h2>${rules.title}</h2>${rules.html}<h2>${play.title}</h2>${play.html}<div class="turns">${board}</div><p>Mark your points after each turn. Add each team’s two scores before leaving this page. Scores aren’t saved.</p><h2>${score.title}</h2>${score.html}<h2>${access.title}</h2>${access.html}<a href="/blog/one-phone-charades"><strong>Try the one-phone version with tilt controls ↗</strong></a></div>`
+ }
+},
+"wildcardz/one-phone-charades":function charades({title,sections}){
  const [intro,...rules]=sections
  return {thumbnail:'<div style="background:#ff5fa2;display:grid;place-items:center;min-height:300px;height:100%;padding:38px 10px"><div style="transform:rotate(-7deg);background:#4bf0b5;color:#0a0f5c;border:12px solid #0a0f5c;border-radius:32px;padding:30px 22px;text-align:center;font:clamp(28px,5vw,56px) Anton,system-ui">PENGUIN<div style="font:700 14px system-ui;margin-top:14px">↑ PASS &nbsp; · &nbsp; SCORE ↓</div></div></div>',css:`
  .stage{text-align:center;max-width:940px;margin:44px auto}
