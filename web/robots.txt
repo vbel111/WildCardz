@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wildzcard.z-ai.tech/blog/sitemap.xml
