@@ -11,30 +11,48 @@ function validate(p){
  for(const [k,max] of Object.entries({title:95,summary:210,category:35,body:50000}))
  if(typeof p[k]!=='string'||!p[k].trim()||p[k].length>max)throw Error('Check '+k+' (1–'+max+' characters)')
 }
-function prose(body){
+function mediaUrl(site,key){
+ return typeof key==='string'&&key.startsWith(site+'/')&&/^(z|jlio|wildcardz)\/[a-f0-9-]{36}\.webp$/.test(key)?'https://cqkfykznwbbbdhxepyhs.supabase.co/storage/v1/object/public/z-studio-media/'+key:''
+}
+function picture(site,p,loading='lazy'){
+ const src=mediaUrl(site,p.cover)
+ return src?'<img class="photo" loading="'+loading+'" src="'+src+'" alt="'+esc(p.alt||'')+'">':''
+}
+function prose(body,site){
  return body.trim().split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{
+ const img=s.match(/^!\[([^\]]{1,200})\]\(([^)]+)\)$/)
+ if(img&&mediaUrl(site,img[2]))return picture(site,{cover:img[2],alt:img[1]})
  const [prefix,tag]=[['### ','h3'],['## ','h2'],['> ','blockquote'],['- ','li']].find(([k])=>s.startsWith(k))||['','p']
  const text=esc(s.slice(prefix.length)).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
  return '<'+tag+'>'+text+'</'+tag+'>'
  }).join('').replace(/(?:<li>.*?<\/li>)+/g,'<ul>$&</ul>')
 }
 const css=`
-*{box-sizing:border-box}body{font:18px/1.6 system-ui;color:#171622;background:#faf8f3;margin:0}main,header,footer{max-width:1080px;margin:auto;padding:24px}header,footer{display:flex;align-items:center;gap:20px;flex-wrap:wrap}header a{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:800}img{border-radius:12px}a{color:inherit}a:hover{text-decoration:underline}.cta{margin-left:auto;padding:10px 18px;background:#171622;color:white;border-radius:32px;font-size:15px}h1,h2,h3{line-height:1.07;letter-spacing:-.045em;text-wrap:balance}h1{font-size:clamp(40px,6vw,76px);margin:16px 0 26px}h2{font-size:32px;margin-top:42px}small{font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.09em}.hero,blockquote{padding:clamp(22px,5vw,52px);border-radius:26px;background:var(--accent);margin:0 0 26px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:18px}.card{background:white;border-radius:22px;border:1px solid #dfded9;padding:26px;text-decoration:none}.card h2{margin:16px 0;font-size:28px}.card:hover{border-color:currentColor}.card small{border-bottom:4px solid var(--accent)}article{max-width:700px;margin:24px auto 66px}article h1{font-size:clamp(36px,6vw,60px)}article small{background:var(--accent);padding:5px 10px}blockquote{padding:20px 26px;font-weight:650;margin:24px 0}.lead{font-size:21px;color:#484552;border-bottom:1px solid #ddd;padding-bottom:22px}body{overflow-wrap:anywhere}footer{border-top:1px solid #ddd;font-size:16px}
+*{box-sizing:border-box}body{font:18px/1.6 system-ui;color:#171622;background:#faf8f3;margin:0}main,header,footer{max-width:1080px;margin:auto;padding:24px}.photo{display:block;width:100%;height:auto;margin:0 auto 22px;border-radius:14px}.card .photo{aspect-ratio:16/10;object-fit:cover}header,footer{display:flex;align-items:center;gap:20px;flex-wrap:wrap}header a{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:800}img{border-radius:12px}a{color:inherit}a:hover{text-decoration:underline}.cta{margin-left:auto;padding:10px 18px;background:#171622;color:white;border-radius:32px;font-size:15px}h1,h2,h3{line-height:1.07;letter-spacing:-.045em;text-wrap:balance}h1{font-size:clamp(40px,6vw,76px);margin:16px 0 26px}h2{font-size:32px;margin-top:42px}small{font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.09em}.hero,blockquote{padding:clamp(22px,5vw,52px);border-radius:26px;background:var(--accent);margin:0 0 26px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:18px}.card{background:white;border-radius:22px;border:1px solid #dfded9;padding:26px;text-decoration:none}.card h2{margin:16px 0;font-size:28px}.card:hover{border-color:currentColor}.card small{border-bottom:4px solid var(--accent)}article{max-width:700px;margin:24px auto 66px}article h1{font-size:clamp(36px,6vw,60px)}article small{background:var(--accent);padding:5px 10px}blockquote{padding:20px 26px;font-weight:650;margin:24px 0}.lead{font-size:21px;color:#484552;border-bottom:1px solid #ddd;padding-bottom:22px}body{overflow-wrap:anywhere}footer{border-top:1px solid #ddd;font-size:16px}
 `
 function render(site,posts,p){
  const a=sites[site],base='https://'+a.host,url=base+'/blog'+(p?'/'+p.slug:''),title=(p?p.title:a.intro)+' | '+a.name,description=p?p.summary:'Read '+a.intro.toLowerCase()+' from '+a.name+' with practical examples to try.'
- const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'Blog',url,headline:title,description,author:{'@type':'Organization',name:a.name,url:base},image:base+a.icon,...(p?.publishAt?{datePublished:p.publishAt}:{})}
- const cards=posts.filter(x=>x.slug!==p?.slug).slice(0,p?3:posts.length).map(x=>'<a class="card" href="'+esc(x.path||'/blog/'+x.slug)+'"><small>'+esc(x.category)+'</small><h2>'+esc(x.title)+'</h2>'+esc(x.summary)+'</a>').join('')
+ const image=mediaUrl(site,p?.cover)||base+a.icon
+ const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'Blog',url,headline:title,description,author:{'@type':'Organization',name:a.name,url:base},image,...(p?.publishAt?{datePublished:p.publishAt}:{})}
+ const cards=posts.filter(x=>x.slug!==p?.slug).sort((a,b)=>Number(b.category===p?.category)-Number(a.category===p?.category)).slice(0,p?3:posts.length).map(x=>'<a class="card" href="'+esc(x.path||'/blog/'+x.slug)+'">'+picture(site,x)+'<small>'+esc(x.category)+'</small><h2>'+esc(x.title)+'</h2>'+esc(x.summary)+'</a>').join('')
  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <link rel="canonical" href="${url}"><link rel="icon" href="${a.icon}"><meta name="description" content="${esc(description)}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${p?'article':'website'}"><meta property="og:url" content="${url}"><meta property="og:image" content="${base+a.icon}"><meta property="og:description" content="${esc(description)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${p?'article':'website'}"><meta property="og:url" content="${url}"><meta property="og:image" content="${image}"><meta property="og:description" content="${esc(description)}">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}<\/script><style>${css}</style></head>
-<body style="--accent:${a.color}"><header><a href="/"><img width="40" height="40" src="${a.icon}" alt="">${a.name}</a><a href="/blog">Blog</a><a class="cta" href="${esc(a.link)}">${a.cta} ↗</a></header><main>
-${p?`<article><small>${esc(p.category)}</small><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${prose(p.body)}</article>${cards?'<h2>Read next</h2>':''}`:`<div class="hero"><small>${a.name} / Blog</small><h1>${a.intro}</h1></div>`}
-<div class="grid">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog">All articles</a><a href="${esc(a.link)}">${a.cta} ↗</a></footer></body></html>`
+<body style="--accent:${a.color}"><header><a href="/"><img width="40" height="40" src="${a.icon}" alt="">${a.name}</a><a href="/blog">Blog</a><a class="cta" href="${esc(site==='z'&&p?a.link.replace('z-blog','z-'+p.slug.slice(0,32)):a.link)}">${a.cta} ↗</a></header><main>
+${p?`<article><small>${esc(p.category)}</small><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${picture(site,p,'eager')}${prose(p.body,site)}</article>${cards?'<h2>Read next</h2>':''}`:`<div class="hero"><small>${a.name} / Blog</small><h1>${a.intro}</h1></div>`}
+<div class="grid">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog">All articles</a><a href="${esc(site==='z'&&p?a.link.replace('z-blog','z-'+p.slug.slice(0,32)):a.link)}">${a.cta} ↗</a></footer><script defer src="/studio-stats.js"><\/script></body></html>`
 }
 
 async function handler(req,res){
+ if(req.method==='POST'){
+  res.setHeader('Cache-Control','no-store')
+  if(req.headers.origin!=='https://'+sites[site].host||!req.headers['content-type']?.startsWith('application/json'))return res.status(403).end()
+  const {page,kind,source}=req.body||{}
+  const country=req.headers['x-vercel-ip-country']||'XX'
+  const r=await fetch(config.endpoint,{method:'POST',headers:{apikey:config.apikey,'Content-Type':'application/json'},body:JSON.stringify({request:{action:'event',post:{site,page,kind,source,country}}})})
+  return res.status(r.ok?204:502).end()
+ }
  const slug=req.query.slug||''
  const base='https://'+sites[site].host+'/blog'
  res.setHeader('Cache-Control','public,max-age=0,s-maxage=30,must-revalidate')
