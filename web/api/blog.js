@@ -20,6 +20,13 @@ function picture(site,p,loading='lazy'){
 }
 function prose(body,site){
  return body.trim().split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(s=>{
+ if(s.startsWith('::cover '))return ''
+ const block=s.match(/^::(chat|reveal|cards|note) (.+)$/)
+ if(block){
+  const items=block[2].split('|').map(x=>esc(x.trim()))
+  if(block[1]==='reveal')return '<details class="flip"><summary>'+items.shift()+'</summary>'+items.join('<br>')+'</details>'
+  return '<div class="scene '+block[1]+'">'+items.map(x=>'<span>'+x+'</span>').join('')+'</div>'
+ }
  const img=s.match(/^!\[([^\]]{1,200})\]\(([^)]+)\)$/)
  if(img&&mediaUrl(site,img[2]))return picture(site,{cover:img[2],alt:img[1]})
  const [prefix,tag]=[['### ','h3'],['## ','h2'],['> ','blockquote'],['- ','li']].find(([k])=>s.startsWith(k))||['','p']
@@ -28,13 +35,30 @@ function prose(body,site){
  }).join('').replace(/(?:<li>.*?<\/li>)+/g,'<ul>$&</ul>')
 }
 
-const shots={'confirming-plans':'03-check','rizz-check':'07-tone','flirty-replies':'02-replies','mixed-signals':'04-decode','opening-lines':'06-opener','what-to-text-back':'05-text-back','relationship-texts':'08-coach'}
 function coverSource(site,p){
- const base='https://'+sites[site].host
- return mediaUrl(site,p?.cover)||base+(site==='z'?'/covers/'+(shots[p?.slug]||'02-replies')+'.png':site==='jlio'?'/assets/friends_real_vibes.webp':'/assets/shots/04-charades.png')
+ return mediaUrl(site,p?.cover)
+}
+const starters={
+ 'relationship-texts':'chat | Can we talk tonight? | Yes. I want to hear you out.',
+ 'rizz-check':'cards | How does it sound? | Clear or too intense?',
+ 'flirty-replies':'chat | Was that a compliment? | Want another one?',
+ 'mixed-signals':'chat | Maybe sometime? | Want to pick a day?',
+ 'opening-lines':'chat | Your go-to karaoke song? | Depends. Are we doing a duet?',
+ 'what-to-text-back':'cards | Hit send? | Take a minute?',
+
+ 'confirming-plans':'chat | Still on for Friday? | Yes! See you at 7',
+ 'questions-for-friends':'cards | Who knows you best? | Ask your friends',
+ 'one-phone-charades':'cards | Act it out | Guess the word'
+}
+function illustration(p){
+ const spec=p.body?.match(/^::cover (.+)$/m)?.[1]||(Object.hasOwn(starters,p.slug)?starters[p.slug]:'')
+ const [kind,...parts]=spec.split('|').map(x=>x.trim())
+ const lines=parts.length?parts:[p.title]
+ return '<div class="poster"><svg aria-hidden="true" viewBox="0 0 480 280" preserveAspectRatio="none"><path d="M-20 80 Q90 -40 132 48 T300 20 T510 40 M-10 240 Q82 160 133 242 T322 230 T500 250" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="12 10"/><path d="M40 20l6 20 20 6-20 6-6 20-6-20-20-6 20-6zM434 192l8 30 27 7-27 7-8 30-8-30-27-7 27-7z" fill="white" stroke="currentColor" stroke-width="3"/></svg><div class="scene '+(kind==='chat'?'chat':'cards')+'">'+lines.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div></div>'
 }
 function coverImage(site,p,lazy){
- return '<img class="art '+(!mediaUrl(site,p.cover)?'fallback':'')+'" src="'+coverSource(site,p)+'" loading="'+(lazy?'lazy':'eager')+'" alt="'+esc(mediaUrl(site,p.cover)?p.alt||'':'')+'">'
+ if(!coverSource(site,p))return illustration(p)
+ return '<img class="art" src="'+coverSource(site,p)+'" loading="'+(lazy?'lazy':'eager')+'" alt="'+esc(mediaUrl(site,p.cover)?p.alt||'':'')+'">'
 }
 function badges(site,p){
  const a=sites[site],base='https://'+a.host
@@ -43,6 +67,26 @@ function badges(site,p){
  return '<div class="stores">'+(site==='wildcardz'?'':'<a href="'+esc(apple)+'"><img height="44" src="'+base+'/appstore.svg" alt="Download '+a.name+' on the App Store"></a>')+(site==='z'?'':'<a href="'+esc(google)+'"><img height="66" src="'+base+'/playstore.png" alt="Get '+a.name+' on Google Play"></a>')+'</div>'
 }
 const css=`
+.poster{isolation:isolate;position:relative;display:grid;align-items:center;min-height:260px;height:100%;padding:36px 8%;color:#15152b;background:var(--accent);overflow:hidden}
+article .poster{height:auto;border-radius:24px;margin:28px 0}
+.jlio .poster{background:#d8cbfa}.wildcardz .poster{background:#4bf0b5}
+.poster svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.scene{display:grid;gap:16px;margin:22px 0;min-width:0}
+.scene span,.flip{display:block;color:#15152b;background:white;border:2px solid;border-radius:20px;padding:14px 20px;box-shadow:0 4px #15152b;font-weight:750;line-height:1.3}
+.scene span{width:fit-content;max-width:92%}
+.chat span{border-bottom-left-radius:4px}
+.chat span:nth-child(even){justify-self:end;background:#a6dcff;border-radius:20px 20px 4px}
+.cards span{justify-self:center;transform:rotate(-4deg);text-align:center;font:800 1.25em/1.2 var(--display)}
+.cards span:nth-child(even){background:#fff09d;transform:rotate(3deg)}
+.note span{background:var(--accent);max-width:100%}
+.flip{margin:28px 0;font-weight:400}.flip summary{cursor:pointer;font-weight:750}.flip[open] summary{margin-bottom:14px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes arrive{from{opacity:0;translate:0 10px;scale:.95}to{opacity:1;translate:0;scale:1}}
+ .scene span,.flip[open]{animation:arrive .38s ease-out backwards}
+ .scene span:nth-child(even){animation-delay:.22s}
+ .card:hover .scene span{translate:0 -4px;transition:translate .22s}
+}
+
 *{box-sizing:border-box}
 body{--ink:#111015;--display:'Bricolage Grotesque',system-ui;--paper:#f7f5f0;--panel:white;--line:var(--ink);margin:0;background:var(--paper);color:var(--ink);font:18px/1.65 system-ui;overflow-wrap:anywhere}
 .jlio{--ink:#171d35;--paper:#f7df94;--display:'Plus Jakarta Sans',system-ui;font-family:var(--display)}
@@ -90,11 +134,11 @@ function render(site,posts,p){
  const a=sites[site],base='https://'+a.host,url=base+'/blog'+(p?'/'+p.slug:''),title=(p?p.title:a.intro)+' | '+a.name,description=p?p.summary:'Read '+a.intro.toLowerCase()+' from '+a.name+' with practical examples to try.'
  const image=coverSource(site,p||posts[0])
  const font={z:'Bricolage+Grotesque:wght@800',jlio:'Plus+Jakarta+Sans:wght@400;700;800',wildcardz:'Anton&family=DM+Sans:wght@500;700'}[site]
- const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'Blog',url,headline:title,description,author:{'@type':'Organization',name:a.name,url:base},image,...(p?.publishAt?{datePublished:p.publishAt}:{})}
+ const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'Blog',url,headline:title,description,author:{'@type':'Organization',name:a.name,url:base},...(image?{image}:{}),...(p?.publishAt?{datePublished:p.publishAt}:{})}
  const cards=posts.filter(x=>x.slug!==p?.slug).sort((a,b)=>Number(b.category===p?.category)-Number(a.category===p?.category)).slice(0,p?3:posts.length).map((x,i)=>'<a class="card" href="'+esc(x.path||'/blog/'+x.slug)+'">'+coverImage(site,x,i>0||!!p)+'<div class="copy"><small>'+(x===posts[0]&&!p?'Latest · ':'')+esc(x.category)+'</small><h2>'+esc(x.title)+'</h2>'+esc(x.summary)+'<span class="read">Read guide ↗</span></div></a>').join('')
  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <link rel="canonical" href="${url}"><link rel="icon" href="${a.icon}"><meta name="description" content="${esc(description)}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${p?'article':'website'}"><meta property="og:url" content="${url}"><meta property="og:image" content="${image}"><meta property="og:description" content="${esc(description)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${p?'article':'website'}"><meta property="og:url" content="${url}">${image?'<meta property="og:image" content="'+image+'">':''}<meta property="og:description" content="${esc(description)}">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}<\/script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${font}&display=swap"><style>${css}</style></head>
 <body class="${site}" style="--accent:${a.color}"><header><a class="brand" href="/"><img width="40" height="40" src="${base+a.icon}" alt="">${a.name}</a><a href="/blog">Blog</a>${badges(site,p)}</header><main>
 ${p?`<article><small>${esc(p.category)}</small><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${coverImage(site,p,false)}${prose(p.body,site)}<aside><h2>${a.cta}</h2>${badges(site,p)}</aside></article>${cards?'<h2>Read next</h2>':''}`:`<h1>${a.intro}</h1>`}
