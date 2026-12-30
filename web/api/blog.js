@@ -2,8 +2,8 @@
 const site="wildcardz",config={"endpoint":"https://cqkfykznwbbbdhxepyhs.supabase.co/rest/v1/rpc/studio_v1","apikey":"sb_publishable_McGOPPvkPfbablWHH2r91w_BfDwd09P"},legacy=[]
 const sites={
  z:{name:'Z',host:'www.z-ai.tech',color:'#ffe500',icon:'/asset/Z(512).png',intro:'Texting guides',cta:'Get Z',link:'https://apps.apple.com/app/apple-store/id6759488698?pt=128354727&ct=z-blog&mt=8'},
- jlio:{name:'JLIO',host:'jlio.app',color:'#ffbc54',icon:'/assets/app-icon.png',intro:'Questions for friends',cta:'Get JLIO',link:'/#download'},
- wildcardz:{name:'Wildcardz',host:'wildzcard.z-ai.tech',color:'#b9fa71',icon:'/assets/icon.png',intro:'Game night ideas',cta:'Get Wildcardz',link:'https://play.google.com/store/apps/details?id=com.zdev.wildcardz'}
+ jlio:{name:'JLIO',host:'jlio.app',color:'#ff97b8',icon:'/assets/app-icon.png',intro:'Questions for friends',cta:'Get JLIO',link:'/#download'},
+ wildcardz:{name:'Wildcardz',host:'wildzcard.z-ai.tech',color:'#ffe14d',icon:'/assets/icon.png',intro:'Game night ideas',cta:'Get Wildcardz',link:'https://play.google.com/store/apps/details?id=com.zdev.wildcardz'}
 }
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function validate(p){
@@ -27,21 +27,78 @@ function prose(body,site){
  return '<'+tag+'>'+text+'</'+tag+'>'
  }).join('').replace(/(?:<li>.*?<\/li>)+/g,'<ul>$&</ul>')
 }
+
+const shots={'confirming-plans':'03-check','rizz-check':'07-tone','flirty-replies':'02-replies','mixed-signals':'04-decode','opening-lines':'06-opener','what-to-text-back':'05-text-back','relationship-texts':'08-coach'}
+function coverSource(site,p){
+ const base='https://'+sites[site].host
+ return mediaUrl(site,p?.cover)||base+(site==='z'?'/covers/'+(shots[p?.slug]||'02-replies')+'.png':site==='jlio'?'/assets/friends_real_vibes.webp':'/assets/shots/04-charades.png')
+}
+function coverImage(site,p,lazy){
+ return '<img class="art '+(!mediaUrl(site,p.cover)?'fallback':'')+'" src="'+coverSource(site,p)+'" loading="'+(lazy?'lazy':'eager')+'" alt="'+esc(mediaUrl(site,p.cover)?p.alt||'':'')+'">'
+}
+function badges(site,p){
+ const a=sites[site],base='https://'+a.host
+ const apple=site==='z'&&p?a.link.replace('z-blog','z-'+p.slug.slice(0,32)):site==='jlio'?'https://apps.apple.com/app/id6756235507':a.link
+ const google=site==='jlio'?'https://play.google.com/store/apps/details?id=com.jlio.app':a.link
+ return '<div class="stores">'+(site==='wildcardz'?'':'<a href="'+esc(apple)+'"><img height="44" src="'+base+'/appstore.svg" alt="Download '+a.name+' on the App Store"></a>')+(site==='z'?'':'<a href="'+esc(google)+'"><img height="66" src="'+base+'/playstore.png" alt="Get '+a.name+' on Google Play"></a>')+'</div>'
+}
 const css=`
-*{box-sizing:border-box}body{font:18px/1.6 system-ui;color:#171622;background:#faf8f3;margin:0}main,header,footer{max-width:1080px;margin:auto;padding:24px}.photo{display:block;width:100%;height:auto;margin:0 auto 22px;border-radius:14px}.card .photo{aspect-ratio:16/10;object-fit:cover}header,footer{display:flex;align-items:center;gap:20px;flex-wrap:wrap}header a{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:800}img{border-radius:12px}a{color:inherit}a:hover{text-decoration:underline}.cta{margin-left:auto;padding:10px 18px;background:#171622;color:white;border-radius:32px;font-size:15px}h1,h2,h3{line-height:1.07;letter-spacing:-.045em;text-wrap:balance}h1{font-size:clamp(40px,6vw,76px);margin:16px 0 26px}h2{font-size:32px;margin-top:42px}small{font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.09em}.hero,blockquote{padding:clamp(22px,5vw,52px);border-radius:26px;background:var(--accent);margin:0 0 26px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:18px}.card{background:white;border-radius:22px;border:1px solid #dfded9;padding:26px;text-decoration:none}.featured .card:first-child{grid-column:1/-1;background:var(--accent)}.featured .card:first-child h2{font-size:clamp(29px,4vw,46px)}.featured .card:first-child .photo{aspect-ratio:2.5}.featured .card:first-child small{border-color:currentColor}.card h2{margin:16px 0;font-size:28px}.card:hover{border-color:currentColor}.card small{border-bottom:4px solid var(--accent)}article{max-width:700px;margin:24px auto 66px}article h1{font-size:clamp(36px,6vw,60px)}article small{background:var(--accent);padding:5px 10px}blockquote{padding:20px 26px;font-weight:650;margin:24px 0}.lead{font-size:21px;color:#484552;border-bottom:1px solid #ddd;padding-bottom:22px}body{overflow-wrap:anywhere}footer{border-top:1px solid #ddd;font-size:16px}
+*{box-sizing:border-box}
+body{--ink:#111015;--display:'Bricolage Grotesque',system-ui;--paper:#f7f5f0;--panel:white;--line:var(--ink);margin:0;background:var(--paper);color:var(--ink);font:18px/1.65 system-ui;overflow-wrap:anywhere}
+.jlio{--ink:#171d35;--paper:#f7df94;--display:'Plus Jakarta Sans',system-ui;font-family:var(--display)}
+.wildcardz{--ink:white;--line:#0a0f5c;--panel:#121a8f;--paper:#1f2bd6;--display:Anton,Impact,sans-serif;font-family:'DM Sans',system-ui}
+.wildcardz:before{content:'';display:block;height:26px;background:radial-gradient(circle,#ffe14d 5px,transparent 6px) 0 0/60px 26px,radial-gradient(circle,#ff5fa2 5px,transparent 6px) 30px 0/60px 26px #0a0f5c}
+header,main,footer{width:min(1120px,92%);margin:auto}
+a{color:inherit;text-decoration:none}
+header,footer,.brand,.stores{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer{padding:20px 0;font-weight:750;font-size:16px}
+.brand{gap:9px;font:800 25px var(--display)}
+.brand img{border-radius:12px}
+header .stores,footer .stores{margin-left:auto}
+.stores{gap:0;justify-content:center;line-height:0}
+.stores a:hover{transform:translateY(-2px)}
+h1,h2,h3{font:800 clamp(30px,3vw,40px)/1.05 var(--display);letter-spacing:-.04em;text-wrap:balance;margin:18px 0}
+h1{font-size:clamp(42px,7vw,86px);margin:20px 0 40px}
+.wildcardz :is(h1,h2,h3,.brand){font-weight:400;letter-spacing:.005em;text-transform:uppercase}
+.wildcardz h1{color:var(--accent);text-shadow:3px 4px var(--line)}
+small{display:inline-block;background:var(--accent);color:#111015;border-radius:30px;padding:5px 12px;font:800 12px/1.5 system-ui;text-transform:uppercase;letter-spacing:.07em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:60px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 5px var(--line);transition:transform .18s}
+.card:hover{transform:translateY(-4px)}
+.copy{padding:clamp(20px,2.5vw,34px);align-self:center;font-size:16px}
+.card h2{font-size:29px}
+.art{display:block;width:100%;aspect-ratio:1.65;object-fit:cover;background:var(--panel)}
+.z .fallback{object-position:center 24%}
+.wildcardz .fallback{object-position:center 42%}
+.featured .card:first-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+.featured .card:first-child h2{font-size:clamp(32px,4vw,50px)}
+.featured .card:first-child .art{height:100%;min-height:310px}
+.read{display:block;font-weight:800;margin-top:24px}
+article{max-width:740px;margin:40px auto 76px}
+article h1{font-size:clamp(38px,6vw,64px);margin-bottom:22px}
+article h2{margin-top:44px}
+article .art,.photo{width:100%;border-radius:24px;margin:16px 0;border:2px solid var(--line)}
+.lead{font-size:21px}
+blockquote{margin:26px 0;padding:20px 26px;background:var(--accent);color:#111015;border-radius:22px 22px 4px;font-weight:700}
+aside{background:var(--panel);padding:24px;text-align:center;border:2px solid var(--line);border-radius:24px;margin-top:36px}
+aside h2{margin:0 0 12px}
+footer{border-top:2px solid var(--line);padding-bottom:80px}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.featured .card:first-child{display:block}.featured .card:first-child .art{min-height:0;height:auto}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.jlio header .stores,footer .stores{width:100%}.stores img{max-width:42vw;height:auto}.stores img[height="44"]{width:min(35vw,132px)}.stores img[height="66"]{width:min(41vw,170px)}header{gap:10px}.brand{font-size:20px}aside{padding:16px 0}body{font-size:17px}}
 `
 function render(site,posts,p){
  const a=sites[site],base='https://'+a.host,url=base+'/blog'+(p?'/'+p.slug:''),title=(p?p.title:a.intro)+' | '+a.name,description=p?p.summary:'Read '+a.intro.toLowerCase()+' from '+a.name+' with practical examples to try.'
- const image=mediaUrl(site,p?.cover)||base+a.icon
+ const image=coverSource(site,p||posts[0])
+ const font={z:'Bricolage+Grotesque:wght@800',jlio:'Plus+Jakarta+Sans:wght@400;700;800',wildcardz:'Anton&family=DM+Sans:wght@500;700'}[site]
  const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'Blog',url,headline:title,description,author:{'@type':'Organization',name:a.name,url:base},image,...(p?.publishAt?{datePublished:p.publishAt}:{})}
- const cards=posts.filter(x=>x.slug!==p?.slug).sort((a,b)=>Number(b.category===p?.category)-Number(a.category===p?.category)).slice(0,p?3:posts.length).map(x=>'<a class="card" href="'+esc(x.path||'/blog/'+x.slug)+'">'+picture(site,x)+'<small>'+(x===posts[0]&&!p?'Latest · ':'')+esc(x.category)+'</small><h2>'+esc(x.title)+'</h2>'+esc(x.summary)+'</a>').join('')
+ const cards=posts.filter(x=>x.slug!==p?.slug).sort((a,b)=>Number(b.category===p?.category)-Number(a.category===p?.category)).slice(0,p?3:posts.length).map((x,i)=>'<a class="card" href="'+esc(x.path||'/blog/'+x.slug)+'">'+coverImage(site,x,i>0||!!p)+'<div class="copy"><small>'+(x===posts[0]&&!p?'Latest · ':'')+esc(x.category)+'</small><h2>'+esc(x.title)+'</h2>'+esc(x.summary)+'<span class="read">Read guide ↗</span></div></a>').join('')
  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <link rel="canonical" href="${url}"><link rel="icon" href="${a.icon}"><meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${p?'article':'website'}"><meta property="og:url" content="${url}"><meta property="og:image" content="${image}"><meta property="og:description" content="${esc(description)}">
-<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}<\/script><style>${css}</style></head>
-<body style="--accent:${a.color}"><header><a href="/"><img width="40" height="40" src="${a.icon}" alt="">${a.name}</a><a href="/blog">Blog</a><a class="cta" href="${esc(site==='z'&&p?a.link.replace('z-blog','z-'+p.slug.slice(0,32)):a.link)}">${a.cta} ↗</a></header><main>
-${p?`<article><small>${esc(p.category)}</small><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${picture(site,p,'eager')}${prose(p.body,site)}</article>${cards?'<h2>Read next</h2>':''}`:`<div class="hero"><small>${a.name} / Blog</small><h1>${a.intro}</h1></div>`}
-<div class="grid${p?'':' featured'}">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog">All articles</a><a href="${esc(site==='z'&&p?a.link.replace('z-blog','z-'+p.slug.slice(0,32)):a.link)}">${a.cta} ↗</a></footer><script defer src="/studio-stats.js"><\/script></body></html>`
+<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}<\/script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${font}&display=swap"><style>${css}</style></head>
+<body class="${site}" style="--accent:${a.color}"><header><a class="brand" href="/"><img width="40" height="40" src="${base+a.icon}" alt="">${a.name}</a><a href="/blog">Blog</a>${badges(site,p)}</header><main>
+${p?`<article><small>${esc(p.category)}</small><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${coverImage(site,p,false)}${prose(p.body,site)}<aside><h2>${a.cta}</h2>${badges(site,p)}</aside></article>${cards?'<h2>Read next</h2>':''}`:`<h1>${a.intro}</h1>`}
+<div class="grid${p?'':' featured'}">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog">All articles</a>${badges(site,p)}</footer><script defer src="/studio-stats.js"><\/script></body></html>`
 }
 
 async function handler(req,res){

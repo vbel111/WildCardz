@@ -47,11 +47,11 @@
  const root=container.attachShadow({mode:'closed'})
  root.innerHTML=`<style>
  :host{all:initial;position:fixed;z-index:2147483646;left:12px;bottom:max(12px,env(safe-area-inset-bottom));font:14px/1.45 system-ui;color:#182033}
- section{box-sizing:border-box;width:min(358px,calc(100vw - 24px));padding:18px;background:white;border:1px solid #dde1eb;border-radius:18px;box-shadow:0 8px 40px #0002}
+ section{box-sizing:border-box;width:min(410px,calc(100vw - 24px));padding:20px;background:white;border:1px solid #dde1eb;border-radius:18px;box-shadow:0 8px 40px #0002}
  p{margin:7px 0 14px}button{font:600 13px system-ui;border:1px solid #d2d7e2;background:#f4f6fb;color:#20283b;cursor:pointer;border-radius:12px;padding:10px}
- button:hover{background:#e1e7f4}div{display:flex;gap:8px}div button{flex:1}#settings{font-size:11px;padding:6px 10px}
- </style><button id="settings">Analytics settings</button>
- <section aria-label="Analytics preferences"><strong>Optional analytics</strong><p>We count page views, visits and store clicks in aggregate. May we also use Google Analytics cookies to understand how people use this site? You can change this anytime.</p><div><button>Decline</button><button>Allow</button></div></section>`
+ strong{font-size:17px;letter-spacing:-.03em}div button{background:#171622;color:white;border:0}button:hover{opacity:.82}div{display:flex;gap:8px}div button{flex:1}#settings{font-size:11px;padding:6px 10px}
+ </style><button id="settings">🍪 Cookies</button>
+ <section aria-label="Cookie preferences"><strong>🍪 Cookie preferences</strong><p>We count visits and clicks in aggregate. Can we also use Google Analytics cookies to see how you use this site? Change your choice anytime.</p><div><button>Reject optional</button><button>Accept cookies</button></div></section>`
  const [settings,no,yes]=root.querySelectorAll('button')
  const box=root.querySelector('section')
  function display(open){settings.hidden=open;box.hidden=!open}
