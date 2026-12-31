@@ -220,9 +220,10 @@ function render(site,posts,p){
  const heading=site==='wordz'?'<div class="sky"><img src="https://wordz.z-ai.tech/img/logo.png" alt="Word Z"><h1>'+sites[site].intro+'</h1></div>':site==='kwikbudget'?'<div class="budgetHero"><strong>Kwik Budget / Guides</strong><h1>Everyday <em>budgeting guides</em></h1><p>Plan for bills, track everyday spending and see what’s left until payday.</p></div>':'<h1>'+sites[site].intro+'</h1>'
  const brand=site==='jlio'?'JLIO°':'<img width="40" height="40" src="https://'+sites[site].host+sites[site].icon+'" alt="">'+sites[site].name
  const a=sites[site],base='https://'+a.host,url=base+'/blog'+(p?'/'+p.slug:'')+(site==='kwikbudget'?'/':''),title=(p?p.title:a.intro)+' | '+a.name,description=p?p.summary:'Read '+a.intro.toLowerCase()+' from '+a.name+' with practical examples to try.'
+ const productGuide={z:'/choose-a-texting-tool.html',jlio:'/sharing-options.html',wildcardz:'/party-game-modes',wordz:'/daily-vs-relax',kwikbudget:'/daily-vs-monthly/'}[site]
  const image=coverSource(site,p||posts[0])
  const font={wordz:'Baloo+2:wght@700;800',kwikbudget:'Plus+Jakarta+Sans:wght@500;700;800',z:'Bricolage+Grotesque:wght@800',jlio:'Plus+Jakarta+Sans:wght@400;700;800',wildcardz:'Anton&family=DM+Sans:wght@500;700'}[site]
- const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'Blog',url,headline:title,description,author:{'@type':'Organization',name:a.name,url:base},...(image?{image}:{}),...(p?.publishAt?{datePublished:p.publishAt}:{})}
+ const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'Blog',url,headline:title,description,author:{'@type':'Organization',name:a.name,url:base},...(image?{image}:{}),...(p?.publishAt?{datePublished:p.publishAt,dateModified:p.updated_at||p.publishAt}:{})}
  const cards=posts.filter(x=>x.slug!==p?.slug).sort((a,b)=>Number(b.category===p?.category)-Number(a.category===p?.category)).slice(0,p?3:posts.length).map((x,i)=>'<a class="card" href="'+esc(x.path||'/blog/'+x.slug+(site==='kwikbudget'?'/':''))+'"><div class="thumb">'+coverImage(site,x,i>0||!!p)+'</div><div class="copy"><small>'+(x===posts[0]&&!p?'Latest · ':'')+esc(x.category)+'</small><h2>'+esc(x.title)+'</h2>'+esc(x.summary)+'<span class="read">Read guide ↗</span></div></a>').join('')
  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <link rel="canonical" href="${url}"><link rel="icon" href="${a.icon}"><meta name="description" content="${esc(description)}">
@@ -288,7 +289,7 @@ ${custom?.css||''}
 </style></head>
 <body class="${site} ${p?'storyPage':'blogHome'}" style="--accent:${a.color}"><header><a class="brand" href="/">${brand}</a><a href="/blog${site==='kwikbudget'?'/':''}">Blog</a>${badges(site,p)}</header><main>
 ${custom?custom.html+(cards?'<h2>Read next</h2>':''):p?`<article><small>${esc(p.category)}</small><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${coverSource(site,p)?coverImage(site,p,false):''}${prose(p.body,site)}<aside><h2>${a.cta}</h2>${badges(site,p)}</aside></article>${cards?'<h2>Read next</h2>':''}`:heading}
-<div class="grid${p?'':' featured'}">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog${site==='kwikbudget'?'/':''}">All articles</a>${badges(site,p)}</footer><script defer src="/studio-stats.js"><\/script></body></html>`
+<div class="grid${p?'':' featured'}">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog${site==='kwikbudget'?'/':''}">All articles</a><a href="${productGuide}">Compare ${a.name} options</a>${badges(site,p)}</footer><script defer src="/studio-stats.js"><\/script></body></html>`
 }
 
 async function handler(req,res){
@@ -310,7 +311,10 @@ async function handler(req,res){
   const posts=await response.json(),all=[...posts,...legacy]
   if(slug==='sitemap.xml'){
    const locs=[base,...posts.map(p=>base+'/'+p.slug)].map(u=>site==='kwikbudget'?u+'/':u)
-   return res.status(200).setHeader('Content-Type','application/xml; charset=utf-8').end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+locs.map(x=>'<url><loc>'+x+'</loc></url>').join('')+'</urlset>')
+   return res.status(200).setHeader('Content-Type','application/xml; charset=utf-8').end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+locs.map((x,i)=>{
+    const dates=(i?[posts[i-1]]:posts).map(t=>Date.parse(t.updated_at||t.publishAt)).filter(Number.isFinite)
+    return '<url><loc>'+x+'</loc>'+(dates.length?'<lastmod>'+new Date(Math.max(...dates)).toISOString()+'</lastmod>':'')+'</url>'
+   }).join('')+'</urlset>')
   }
   if(slug==='feed.xml'){
    return res.status(200).setHeader('Content-Type','application/rss+xml; charset=utf-8').end('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>'+sites[site].name+' Blog</title><link>'+base+'</link><description>'+sites[site].intro+'</description>'+all.map(p=>{

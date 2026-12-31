@@ -2,28 +2,31 @@
  if(navigator.globalPrivacyControl||navigator.doNotTrack==='1'||window.top!==window.self)return
  const page=location.pathname.replace(/\/$/,'')||'/'
  const id={'www.z-ai.tech':'G-0221KZHVQ1','jlio.app':'G-2XBQ5NFM7T','wildzcard.z-ai.tech':'G-6C8GRLZ8FV'}[location.hostname]
- if(!id)return
- if(page.endsWith('.html')&&page!='/index.html'&&!(location.hostname==='www.z-ai.tech'&&/^\/(flirty-replies|opening-lines|rizz-check|what-to-text-back|mixed-signals|relationship-texts)\.html$/.test(page)))return
- if(!/^\/(?:blog(?:\/[a-z0-9-]+)?|[a-z-]+\.html)?$/.test(page))return
+ if(!id&&!['wordz.z-ai.tech','kwikbudget.z-ai.tech'].includes(location.hostname))return
+ const compare=['/choose-a-texting-tool.html','/sharing-options.html','/party-game-modes','/daily-vs-relax','/daily-vs-monthly'].includes(page)
+ if(!compare&&page.endsWith('.html')&&page!='/index.html'&&!(location.hostname==='www.z-ai.tech'&&/^\/(flirty-replies|opening-lines|rizz-check|what-to-text-back|mixed-signals|relationship-texts)\.html$/.test(page)))return
+ if(!compare&&!/^\/(?:blog(?:\/[a-z0-9-]+)?|[a-z-]+\.html)?$/.test(page))return
  const host=document.referrer?new URL(document.referrer).hostname:''
- let source=!host?'Direct':host===location.hostname?'Internal':/(^|\.)(chatgpt.com|perplexity.ai|claude.ai|gemini.google.com|copilot.microsoft.com)$/.test(host)?'AI':/(^|\.)(google\.[a-z.]+|bing.com|duckduckgo.com|search.yahoo.com)$/.test(host)?'Search':/(^|\.)(instagram.com|tiktok.com|facebook.com|reddit.com|t.co|x.com|youtube.com)$/.test(host)?'Social':'Other'
+ const provider=[['chatgpt.com','ChatGPT'],['chat.openai.com','ChatGPT'],['gemini.google.com','Gemini'],['claude.ai','Claude'],['perplexity.ai','Perplexity'],['copilot.microsoft.com','Copilot']].find(([domain])=>host===domain||host.endsWith('.'+domain))?.[1]
+ let source=provider||(!host?'Direct':host===location.hostname?'Internal':/(^|\.)(google\.[a-z.]+|bing.com|duckduckgo.com|search.yahoo.com)$/.test(host)?'Search':/(^|\.)(instagram.com|tiktok.com|facebook.com|reddit.com|t.co|x.com|youtube.com)$/.test(host)?'Social':'Other')
  let kind='view'
  try{
   const last=JSON.parse(sessionStorage.getItem('studio-visit')||'null')
-  if(last&&Date.now()-last.time<1800000)source=last.source
+  if(last&&Date.now()-last.time<1800000&&(!provider||provider===last.source))source=last.source
   else kind='visit'
   sessionStorage.setItem('studio-visit',JSON.stringify({source,time:Date.now()}))
  }catch{}
- const send=kind=>fetch('/api/blog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page,kind,source}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})
+ const send=kind=>fetch(location.hostname==='kwikbudget.z-ai.tech'?'/api/blog/':'/api/blog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page,kind,source}),keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})
  send(kind)
  document.addEventListener('click',e=>{
   const a=e.target.closest('a[href]')
   if(location.pathname.replace(/\/$/,'')!==page&&location.pathname!=='/')return
   if(a&&['apps.apple.com','play.google.com'].includes(a.hostname )){
    send('click')
-   if(active)tag('event','store_click',{store:a.hostname})
+   if(id&&active)tag('event','store_click',{store:a.hostname})
   }
  },true)
+ if(!id)return
  const key='optional-analytics-v1'
  let active=false,choice=null
  try{choice=localStorage.getItem(key)}catch{}
