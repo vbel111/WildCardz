@@ -55,6 +55,18 @@ const pageLayouts={"wildcardz/charades-for-four":function four({title,sections})
  html:`<div class="four"><small>Game night / 2 vs 2</small><h1>${title}</h1>${intro.html}<h2>${rules.title}</h2>${rules.html}<h2>${play.title}</h2>${play.html}<div class="turns">${board}</div><p>Mark your points after each turn. Add each team’s two scores before leaving this page. Scores aren’t saved.</p><h2>${score.title}</h2>${score.html}<h2>${access.title}</h2>${access.html}<a href="/blog/one-phone-charades"><strong>Try the one-phone version with tilt controls ↗</strong></a></div>`
  }
 },
+"wildcardz/fishbowl-game-rules":function story({title,sections}){
+ const [intro,...parts]=sections
+ const part=s=>'<section><h2>'+s.title+'</h2>'+s.html+'</section>'
+ const rest=n=>parts.slice(n).map(part).join('')
+ const feature=part(parts[0])+part(parts[1])+'<div class="bowl">'+['Describe it|Clothes go in dirty and come out soaking wet. Avoid either word on the slip.','One word|Spin. No second hint, gestures or sound effects.','Mime it|Pretend to pull open a round door. Stuff in a sock, shut the door and spin your arms.'].map((r,i)=>'<details name="round"><summary>0'+(i+1)+' / '+r.split('|')[0]+'</summary>'+r.split('|')[1]+'</details>').join('')+'</div><div class="slips"><h3>Need twelve starter slips?</h3>'+['Snowman','Hair dryer','Skateboard','Pancake','Dentist','Hammock','Popcorn','Robot','Umbrella','Doorbell','Seesaw','Guitar'].map(w=>'<span>'+w+'</span>').join('')+'</div>'+rest(2)
+const look='.bowl details{border-block-start:2px solid #aaaefa;padding:20px}.bowl summary{color:#ffe14d;font:30px Anton;cursor:pointer;margin-bottom:10px}.slips{padding:22px;background:#0a0f5c;border-radius:24px}.slips span{display:inline-block;border:2px dashed #0a0f5c;color:#0a0f5c;background:#fff;padding:9px 16px;font-weight:bold}.slips span:nth-child(3n){background:#4bf0b5}'
+ return {
+ thumbnail:'<div style="display:grid;place-content:center;gap:14px;height:100%;min-height:248px;text-align:center;background:#ff5fa2;color:#0a0f5c;padding:22px"><span style="font:800 clamp(28px,4vw,44px)/1.08 var(--display);transform:rotate(-4deg)">12 slips</span><span style="font-weight:800;border-top:2px solid;padding-top:12px">3 rounds</span></div>',
+ css:'.guidebody{max-width:800px;margin:42px auto 80px}.guidebody h1{font-size:clamp(37px,5vw,64px)}.guidebody h2{font-size:clamp(25px,3.6vw,36px);margin-top:40px}.guidebody>p:first-of-type{font-size:20px;margin-bottom:32px}.guidebody a{text-decoration:underline;text-underline-offset:4px}.guidebody summary{padding-block:6px}.guidebody .nextlink{display:block;border-top:2px solid;padding-top:20px;margin-top:40px;font-weight:800}.guidebody:has(.polls),.guidebody:has(.key){max-width:880px}.kwikbudget .guidebody a{color:#167a27}.wildcardz .guidebody h2{color:#ffe14d}.wordz .guidebody h1{text-align:center;color:white;paint-order:stroke fill;-webkit-text-stroke:.11em #4a2410;text-shadow:0 5px #4a2410}.wordz .guidebody>small{display:table;margin:auto}@media(prefers-reduced-motion:no-preference){.guidebody details[open]>*:not(summary){animation:arrive .28s ease-out}}'+look,
+ html:'<div class="guidebody"><small>Party games</small><h1>'+title+'</h1>'+intro.html+feature+'<a class="nextlink" href="/blog/charades-for-four">Try a four-person charades round ↗</a></div>'
+ }
+},
 "wildcardz/one-phone-charades":function charades({title,sections}){
  const [intro,...rules]=sections
  return {thumbnail:'<div style="background:#ff5fa2;display:grid;place-items:center;min-height:300px;height:100%;padding:38px 10px"><div style="transform:rotate(-7deg);background:#4bf0b5;color:#0a0f5c;border:12px solid #0a0f5c;border-radius:32px;padding:30px 22px;text-align:center;font:clamp(28px,5vw,56px) Anton,system-ui">PENGUIN<div style="font:700 14px system-ui;margin-top:14px">↑ PASS &nbsp; · &nbsp; SCORE ↓</div></div></div>',css:`
@@ -74,6 +86,18 @@ const pageLayouts={"wildcardz/charades-for-four":function four({title,sections})
  @media(max-width:650px){.rules section{display:block}}
  @media(prefers-reduced-motion:no-preference){.practice details[open] output{animation:tilt .4s ease-out}@keyframes tilt{from{transform:perspective(700px) rotateX(-70deg)}}}
  `,html:`<div class="stage"><h1>${title}</h1>${intro.html}<div class="practice"><small>Practice round</small><p>Choose a guesser. Face the screen toward the actors and let one of them open a clue. Close it before switching players.</p>${['PENGUIN','ROBOT','SURFING'].map((word,i)=>'<details name="clue"><summary>Reveal clue 0'+(i+1)+'</summary><output>'+word+'</output></details>').join('')}</div></div><div class="rules">${rules.map(r=>'<section><h2>'+r.title+'</h2><div>'+r.html+'</div></section>').join('')}</div>`}
+},
+"wildcardz/solar-system-trivia":function story({title,sections}){
+ const [intro,...parts]=sections
+ const part=s=>'<section><h2>'+s.title+'</h2>'+s.html+'</section>'
+ const rest=n=>parts.slice(n).map(part).join('')
+ const feature=parts.slice(0,3).map((s,i)=>'<section class="space"><h2>0'+(i+1)+' / '+s.title+'</h2>'+s.html.split('</p>').filter(Boolean).map((l,j)=>{const [q,a]=l.slice(3).split(' | ');return '<details><summary>'+(i*4+j+1)+'. '+q+'</summary><b>'+a+'</b></details>'}).join('')+'</section>').join('')+rest(3)+'<details class="space"><summary>Check the planet order</summary>Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.</details><p>Check the facts in <a href="https://science.nasa.gov/solar-system/planets/">NASA’s planet guide</a>.</p>'
+const look='.space{border-radius:26px;padding:24px;background:radial-gradient(ellipse at top right,#524499,#080c41 65%);margin:24px 0}.space h2{color:#ffe14d;margin-top:0}.space details{border-top:1px solid #ffffff52;padding:16px 0}.space summary{cursor:pointer;font-weight:bold}.space b{display:block;margin-top:10px;color:#4bf0b5}'
+ return {
+ thumbnail:'<div style="display:grid;place-content:center;gap:14px;height:100%;min-height:248px;text-align:center;background:#0a0f5c;color:#ffe14d;padding:22px"><span style="font:800 clamp(28px,4vw,44px)/1.08 var(--display);transform:rotate(0deg)">MISSION 12</span><span style="font-weight:800;border-top:2px solid;padding-top:12px">Solar system quiz</span></div>',
+ css:'.guidebody{max-width:800px;margin:42px auto 80px}.guidebody h1{font-size:clamp(37px,5vw,64px)}.guidebody h2{font-size:clamp(25px,3.6vw,36px);margin-top:40px}.guidebody>p:first-of-type{font-size:20px;margin-bottom:32px}.guidebody a{text-decoration:underline;text-underline-offset:4px}.guidebody summary{padding-block:6px}.guidebody .nextlink{display:block;border-top:2px solid;padding-top:20px;margin-top:40px;font-weight:800}.guidebody:has(.polls),.guidebody:has(.key){max-width:880px}.kwikbudget .guidebody a{color:#167a27}.wildcardz .guidebody h2{color:#ffe14d}.wordz .guidebody h1{text-align:center;color:white;paint-order:stroke fill;-webkit-text-stroke:.11em #4a2410;text-shadow:0 5px #4a2410}.wordz .guidebody>small{display:table;margin:auto}@media(prefers-reduced-motion:no-preference){.guidebody details[open]>*:not(summary){animation:arrive .28s ease-out}}'+look,
+ html:'<div class="guidebody"><small>Trivia</small><h1>'+title+'</h1>'+intro.html+feature+'<a class="nextlink" href="/blog/fishbowl-game-rules">Switch to Fishbowl for the next round ↗</a></div>'
+ }
 }}
 function pageFor(site,p){
  const layout=pageLayouts[site+'/'+p.slug]
