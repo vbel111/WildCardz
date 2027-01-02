@@ -239,8 +239,78 @@ footer{border-top:2px solid var(--line);padding-bottom:80px}
 @media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.featured .card:first-child{display:grid;grid-template-columns:minmax(0,1fr)}.featured .card:first-child .thumb:has(.art){min-height:0}.featured .card:first-child .art{position:static;height:auto}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.jlio header .stores,footer .stores{width:100%}.stores img{max-width:42vw;height:auto}.stores img[height="44"]{width:min(35vw,132px)}.stores img[height="66"]{width:min(41vw,170px)}header{gap:10px}.brand{font-size:20px}aside{padding:16px 0}body{font-size:17px}}
 `
+const resources={
+ z:['text-tone-checker','Free text tone checker','Check a draft for pressure, unclear timing and wording that may sound sharper than you intend.','Paste a fictional line or edit the example. This rule-based check runs in your browser and cannot tell how someone feels.','Try “Why do you never reply??” and compare it with “Can you let me know by six if you’re coming?” The first makes a broad claim. The second gives a concrete reason to respond.','reply-to-a-compliment','Check a compliment reply'],
+ jlio:['friendship-challenge','Four-round friendship challenge','Pick your answers, pass the phone and compare choices with a friend.','Play four rounds on one phone. Each person answers the same four questions in secret. Pass the screen only when prompted.','Each shared answer adds 25 points. Use a mismatch to start a conversation. A friendship score here measures just four preferences. For friends on different phones, try a Pick a side challenge link in JLIO.','photo-dump-story-questions','Share a challenge by link'],
+ wildcardz:['charades-generator','Free charades generator','Draw an acting prompt, set a timer and keep score on one phone.','Choose a deck, face the phone away from the guessers and start the clock. Tap Guessed for a point or Pass for a new clue.','For four players, play in two pairs. Swap actors after each turn and give both teams equal time. Try the quiet deck in a small room.','charades-for-four','Try a four-player rotation'],
+ wordz:['daily-hex-puzzle','Daily hex word puzzle','Trace three hidden words on seven hex tiles. A different board appears each day of the week.','Select adjacent letters without reusing a tile. Choose Check to submit a word or Undo to back up. The middle tile touches every outer tile.','Try the clues before revealing the answers. Each weekly board has three target words. Other valid words are outside this mini puzzle. Word Z adds larger boards and bonus words.','hex-word-search','Learn hex word search'],
+ kwikbudget:['daily-spending-calculator','Daily spending calculator until payday','Set aside bills and a buffer, then divide the remaining cash across the days before payday.','Enter amounts in one currency. Include today and leave out payday. Only enter bills and reserves that are still part of your starting balance.','For example, 420 minus 120 in bills and a 30 buffer leaves 270. Over nine days that gives you 30 per day. This is a planning estimate assuming no other costs or income.','daily-spending-limit','Plan a daily limit']
+}
+function playTool(key){
+ const area=document.getElementById('tryTool'),output=document.getElementById('toolResult')
+ const say=t=>output.textContent=t
+ function button(t,fn,parent=area){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;parent.append(b);return b}
+ function select(opts){const s=document.createElement('select');s.setAttribute('aria-label',opts[0]);for(const o of opts)s.add(new Option(o,o));area.append(s);return s}
+ if(key==='z'){
+  const t=document.createElement('textarea');t.value='Why do you never reply??';t.maxLength=1200;t.setAttribute('aria-label','Message draft');area.append(t)
+  function check(){
+   const s=t.value.trim(),a=[]
+   if(!s)return say('Type a draft to check.')
+   if(/\b(always|never|every time)\b/i.test(s))a.push('Broad claim · Describe one occasion instead of the whole history.')
+   if(/[!?]{2,}|\b[A-Z]{5,}\b/.test(s))a.push('Emphasis · Try one punctuation mark and sentence case.')
+   if(/\b(asap|immediately|right now|hurry)\b/i.test(s))a.push('Pressure · Explain the deadline and give them room to decline.')
+   if(/\b(later|sometime|soon)\b/i.test(s))a.push('Timing · If plans depend on it, suggest a specific day.')
+   if(/\b(whatever|fine|forget it)\b/i.test(s))a.push('Short ending · Say whether you agree or need a break.')
+   if((s.match(/\?/g)||[]).length>1&&/\?[^?]+\?/.test(s))a.push('Multiple questions · Start with the one you most need answered.')
+   say(a.join('\n\n')||'No matching cues. Read it aloud and check that the request is clear.')
+  }
+  button('Check tone',check);button('Clear',()=>{t.value='';say('');t.focus()});check()
+ }else if(key==='jlio'){
+  const q=[['Weekend','Beach','Mountains'],['Save one','Photos','Playlists'],['Catch up','Call','Voice notes'],['Superpower','Pause time','Rewind time']]
+  const picks=[]
+  function turn(){area.replaceChildren();const i=picks.length,r=q[i%4]
+   if(i===8){const matches=q.filter((_,j)=>picks[j]===picks[j+4]).length
+    say(matches*25+'% match · '+matches+' of 4\n'+q.map((x,j)=>x[0]+' · '+picks[j]+' / '+picks[j+4]).join('\n'))
+    button('Play again',()=>{picks.length=0;turn()});return}
+   say('Player '+(i<4?1:2)+' · '+(i%4+1)+' / 4 · '+r[0])
+   for(const choice of r.slice(1))button(choice,()=>{picks.push(choice);if(picks.length===4){area.replaceChildren();say('Choices hidden. Pass to player two.');button('Ready',turn)}else turn()})
+  }turn()
+ }else if(key==='wildcardz'){
+  const deck=select(['Everyday','Animals','Quiet']),time=select(['60 seconds','30 seconds','90 seconds'])
+  const sets=['Opening a stuck jar|Missing the bus|Putting up a tent|Flying a kite|Walking into a cobweb|Making pancakes|Fixing a flat tyre|Losing a contact lens|Taking a group selfie|Painting a ceiling|Wrapping a present|Walking a giant dog','A penguin on ice|A cat watching a laser|A sleepy sloth|A kangaroo boxing|An elephant showering|A crab crossing a road|A dog chasing its tail|A peacock showing off|A frog catching flies|A flamingo balancing','Threading a needle|Reading a tiny note|Peeling an orange|Folding a paper plane|Putting on glasses|Painting nails|Tying a bow|Drawing a portrait|Shuffling cards|Playing chess']
+  let id,end,score,clues,clue
+  const start=button('Start round',()=>{clearInterval(id);end=Date.now()+parseInt(time.value)*1000;score=0;clues=[];deck.disabled=time.disabled=false;next();deck.disabled=time.disabled=true;start.textContent='Restart';id=setInterval(tick,250)})
+  function tick(){const left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(id);yes.disabled=pass.disabled=true;deck.disabled=time.disabled=false;say('Time! '+score+' points');return false}say(clue+'\n'+left+'s · '+score+' points');return true}
+  function next(){if(!clues.length)clues=sets[deck.selectedIndex].split('|');clue=clues.splice(Math.floor(Math.random()*clues.length),1)[0];yes.disabled=pass.disabled=false;tick()}
+  const yes=button('Guessed',()=>{if(tick()){score++;next()}}),pass=button('Pass',()=>{if(tick())next()});yes.disabled=pass.disabled=true;say('Ready when you are.')
+ }else if(key==='wordz'){
+  const [ring,words,hints]=[['CARTONE','CAR ART TON','Vehicle · Creative work · Heavy unit'],['PLANTSE','PLAN ANT PLANE','Strategy · Insect · Aircraft'],['STORMYA','STORM TOR ARM','Bad weather · Rocky hill · Limb'],['BRIGHTA','BRIGHT RIG BAR','Luminous · Equipment setup · Rod'],['FLOWERS','FLOW LOW OWES','Stream · Near the floor · Is in debt'],['PLANETR','PLAN NET RAN','Strategy · Fishing mesh · Moved fast'],['STRINGA','STRING RING STAR','Cord · Circle · Light in the night sky']][new Date().getDay()]
+  const goals=words.split(' '),found=new Set(),path=[],board=document.createElement('div');board.className='honey';area.append(board)
+  const cells=[...ring].map((c,i)=>{const b=button(c,()=>{const last=path.at(-1),d=Math.abs(i-last);if(path.includes(i)||last!=null&&last!==6&&i!==6&&d!==1&&d!==5)return show('Choose a neighboring unused tile.');path.push(i);show()},board)
+  b.style.gridColumn=[2,4,5,4,2,1,3][i]+' / span 2';b.style.gridRow=[1,1,2,3,3,2,2][i];return b})
+  const word=()=>path.map(i=>ring[i]).join('')
+  function show(note=''){cells.forEach((b,i)=>b.setAttribute('aria-pressed',String(path.includes(i))));say((found.size===3?'All three found!':note||hints)+'\n'+(word()||'…')+' · '+found.size+'/3 '+[...found].join(' '))}
+  button('Undo',()=>{path.pop();show()});button('Check',()=>{const w=word(),msg=found.has(w)?'Already found':goals.includes(w)?'Correct!':'Try another path';if(goals.includes(w))found.add(w);path.length=0;show(msg)})
+  button('Clear',()=>{path.length=0;show()});button('Reveal',()=>show(words));show()
+ }else{
+  const inputs=['Available balance','Unpaid bills','Buffer','Days before payday'].map((t,i)=>{const label=document.createElement('label'),x=document.createElement('input');label.textContent=t;x.type='number';x.min=i===3?'1':'0';x.max=i===3?'3660':'1000000000';x.step=i===3?'1':'0.01';x.value=[420,120,30,9][i];label.append(x);area.append(label);x.oninput=calc;return x})
+  function calc(){if(inputs.some(x=>!x.value||!x.validity.valid))return say('Use nonnegative amounts and at least one whole day.');const [a,b,c,d]=inputs.map((x,i)=>i===3?+x.value:Math.round(x.value*100)),n=a-b-c
+   say(n<0?'Shortfall · '+(-n/100).toFixed(2)+' before daily spending':(Math.floor(n/d)/100).toFixed(2)+' per day\n'+(n/100).toFixed(2)+' available · '+(n%d/100).toFixed(2)+' left after rounding down')}
+  calc()
+ }
+}
+
+function resourcePage(site,p){
+ const [slug,title,summary,intro,example,next,label]=resources[site]
+ if(p.slug!==slug)return null
+ const css='.workbench{max-width:680px;margin:24px auto;color:#14203b;background:#fffdf8;border:2px solid;padding:clamp(14px,4vw,32px);border-radius:26px;box-shadow:0 6px currentColor}.workbench output{display:block;white-space:pre-line;font-size:1.16em;font-weight:bold;margin-top:16px;line-height:1.5}.workbench button,.workbench select,.workbench input,.workbench textarea{max-width:100%;font:inherit;border:2px solid #14203b;border-radius:14px;padding:10px;color:#14203b;background:white;margin:3px}.workbench button{font-weight:bold;background:var(--accent);cursor:pointer;min-height:46px}.workbench button:disabled{opacity:.5}.workbench textarea,.workbench input{display:block;width:96%}.workbench textarea{height:120px}.workbench label{display:block;margin:8px 0}.honey{display:grid;grid-template-columns:repeat(6,1fr);max-width:255px;margin:auto auto 16px}.honey button{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border:0;height:62px;font-size:24px}.honey button[aria-pressed=true]{background:#202453;color:white}.honey button:focus-visible{box-shadow:inset 0 0 0 10px #eb6582}.resourceLink{display:block;font-weight:bold;color:inherit;margin:22px 0;text-decoration:underline;overflow-wrap:anywhere}'
+ const html='<article><small>Free interactive tool</small><h1>'+title+'</h1><p>'+intro+'</p><div class="workbench"><div id="tryTool"></div><output id="toolResult" aria-live="polite"></output></div><h2>How it works</h2><p>'+example+'</p><a class="resourceLink" href="/blog/'+next+(site==='kwikbudget'?'/':'')+'">'+label+' →</a></article><script>('+playTool.toString()+')('+JSON.stringify(site)+')<'+'/script>'
+ return {css,html}
+}
 function render(site,posts,p){
- const custom=p&&pageFor(site,p)
+ const custom=p&&(resourcePage(site,p)||pageFor(site,p))
+ const [toolSlug,toolTitle]=resources[site]
+ const toolLink=p?.slug===toolSlug?'':'<a style="display:block;margin:20px 0;color:inherit;font-weight:800;text-decoration:underline" href="/blog/'+toolSlug+(site==='kwikbudget'?'/':'')+'">Try it free · '+toolTitle+' →</a>'
  const heading=site==='wordz'?'<div class="sky"><img src="https://wordz.z-ai.tech/img/logo.png" alt="Word Z"><h1>'+sites[site].intro+'</h1></div>':site==='kwikbudget'?'<div class="budgetHero"><strong>Kwik Budget / Guides</strong><h1>Everyday <em>budgeting guides</em></h1><p>Plan for bills, track everyday spending and see what’s left until payday.</p></div>':'<h1>'+sites[site].intro+'</h1>'
  const brand=site==='jlio'?'JLIO°':'<img width="40" height="40" src="https://'+sites[site].host+sites[site].icon+'" alt="">'+sites[site].name
  const a=sites[site],base='https://'+a.host,url=base+'/blog'+(p?'/'+p.slug:'')+(site==='kwikbudget'?'/':''),title=(p?p.title:a.intro)+' | '+a.name,description=p?p.summary:'Read '+a.intro.toLowerCase()+' from '+a.name+' with practical examples to try.'
@@ -313,7 +383,7 @@ ${custom?.css||''}
 </style></head>
 <body class="${site} ${p?'storyPage':'blogHome'}" style="--accent:${a.color}"><header><a class="brand" href="/">${brand}</a><a href="/blog${site==='kwikbudget'?'/':''}">Blog</a>${badges(site,p)}</header><main>
 ${custom?custom.html+(cards?'<h2>Read next</h2>':''):p?`<article><small>${esc(p.category)}</small><h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>${coverSource(site,p)?coverImage(site,p,false):''}${prose(p.body,site)}<aside><h2>${a.cta}</h2>${badges(site,p)}</aside></article>${cards?'<h2>Read next</h2>':''}`:heading}
-<div class="grid${p?'':' featured'}">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog${site==='kwikbudget'?'/':''}">All articles</a><a href="${productGuide}">Compare ${a.name} options</a>${badges(site,p)}</footer><script defer src="/studio-stats.js"><\/script></body></html>`
+${toolLink}<div class="grid${p?'':' featured'}">${cards}</div></main><footer><a href="/">${a.name} home</a><a href="/blog${site==='kwikbudget'?'/':''}">All articles</a><a href="${productGuide}">Compare ${a.name} options</a>${badges(site,p)}</footer><script defer src="/studio-stats.js"><\/script></body></html>`
 }
 
 async function handler(req,res){
@@ -332,7 +402,11 @@ async function handler(req,res){
  try{
   const response=await fetch(config.endpoint,{method:'POST',headers:{apikey:config.apikey,'Content-Type':'application/json'},body:JSON.stringify({request:{action:'public',site}}),signal:AbortSignal.timeout(8000)})
   if(!response.ok)throw Error('Blog unavailable')
-  const posts=await response.json(),all=[...posts,...legacy]
+  const [toolSlug,title,summary,intro,example]=resources[site]
+  const posts=(await response.json()).filter(x=>x.slug!==toolSlug)
+  posts.push({slug:toolSlug,title,summary,body:intro+'\n'+example,category:'Free tool',publishAt:'2027-01-02T00:00:00Z'})
+  const all=[...posts,...legacy]
+  res.setHeader('Access-Control-Allow-Origin','https://studio.z-ai.tech')
   if(slug==='sitemap.xml'){
    const locs=[base,...posts.map(p=>base+'/'+p.slug)].map(u=>site==='kwikbudget'?u+'/':u)
    return res.status(200).setHeader('Content-Type','application/xml; charset=utf-8').end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+locs.map((x,i)=>{
