@@ -40,7 +40,23 @@ function prose(body,site){
 function coverSource(site,p){
  return mediaUrl(site,p?.cover)
 }
-const pageLayouts={"wildcardz/charades-for-four":function four({title,sections}){
+const pageLayouts={"wildcardz/best-one-phone-party-games":function story({title,summary,sections}){
+ const {art,color,cite,nextPath,label,ranking,mode}={"art":"<div aria-hidden=\"true\" style=\"background:#bdd4ff;color:#152034;padding:22px;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;min-height:135px;font:bold 22px/1.2 system-ui;border-radius:20px\"><span style=\"transform:rotate(-4deg)\">1 phone</span><span style=\"background:white;padding:9px 14px;border-radius:40px\">5 modes</span></div>","color":"#bdd4ff","cite":"<footer><strong>Product information</strong><p><a href=\"https://wildzcard.z-ai.tech\">Wildcardz</a> · <a href=\"https://play.google.com/store/apps/details?hl=None&amp;id=com.wb.headsup\">Heads Up!</a> · <a href=\"https://play.google.com/store/apps/details?gl=gb&amp;hl=en-GB&amp;id=com.tastyrook.agent\">Triple Agent</a></p></footer>","nextPath":"/blog/categories-game-lists","label":"Play Categories","ranking":true,"mode":8}
+ const css='.edition{overflow-wrap:anywhere;max-width:46rem;margin:auto}.edition section{margin:2rem 0;padding-top:1rem;border-top:2px solid currentColor}.edition .spot{background:'+color+';color:#101d30;padding:1.2rem;border-radius:18px}.edition .spot h2,.edition .spot p{color:inherit}.edition h2{margin-top:0}.edition details{cursor:pointer}.edition footer{padding:1rem 0}.edition a{color:inherit;text-decoration:underline}.edition .task{display:flex;gap:9px;flex-wrap:wrap;margin:1rem 0}.edition .task label{background:'+color+';color:#152034;padding:.55rem;border-radius:8px}.edition input:checked+span{text-decoration:line-through}'
+ const tasks={3:['Pick four answers','Create link','Share challenge','Check Inbox'],6:['Mirror','Count','Wave'],7:['S','B','M'],9:['CAT','COLD','HEAD','PIG','BOOK'],10:['1–5','6–10','11–15','16–20','21–25'],12:['Shared','Personal','Repaid'],13:['1st','8th','15th','22nd','29th']}[mode]
+ const checks=tasks?'<div class="task">Check off as you go '+tasks.map(t=>'<label><input type="checkbox"> <span>'+t+'</span></label>').join('')+'</div>':''
+ const content=sections.slice(1).map((s,i)=>'<section class="'+(ranking&&i===1||!ranking&&i===mode%3?'spot':'')+'"><h2>'+s.title+'</h2>'+s.html+'</section>').join('')
+ return {css,thumbnail:art,html:'<article class="edition"><h1>'+title+'</h1>'+sections[0].html+art+checks+content+cite+'<a href="'+nextPath+'">'+label+' →</a></article>'}
+ },
+"wildcardz/categories-game-lists":function story({title,summary,sections}){
+ const {art,color,cite,nextPath,label,ranking,mode}={"art":"<div aria-hidden=\"true\" style=\"background:#ffde71;color:#152034;padding:22px;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;min-height:135px;font:bold 22px/1.2 system-ui;border-radius:20px\"><span style=\"transform:rotate(-4deg)\">S · B · M</span><span style=\"background:white;padding:9px 14px;border-radius:40px\">Beat the clock</span></div>","color":"#ffde71","cite":"","nextPath":"/blog/fishbowl-game-rules","label":"Fishbowl rules","ranking":false,"mode":7}
+ const css='.edition{overflow-wrap:anywhere;max-width:46rem;margin:auto}.edition section{margin:2rem 0;padding-top:1rem;border-top:2px solid currentColor}.edition .spot{background:'+color+';color:#101d30;padding:1.2rem;border-radius:18px}.edition .spot h2,.edition .spot p{color:inherit}.edition h2{margin-top:0}.edition details{cursor:pointer}.edition footer{padding:1rem 0}.edition a{color:inherit;text-decoration:underline}.edition .task{display:flex;gap:9px;flex-wrap:wrap;margin:1rem 0}.edition .task label{background:'+color+';color:#152034;padding:.55rem;border-radius:8px}.edition input:checked+span{text-decoration:line-through}'
+ const tasks={3:['Pick four answers','Create link','Share challenge','Check Inbox'],6:['Mirror','Count','Wave'],7:['S','B','M'],9:['CAT','COLD','HEAD','PIG','BOOK'],10:['1–5','6–10','11–15','16–20','21–25'],12:['Shared','Personal','Repaid'],13:['1st','8th','15th','22nd','29th']}[mode]
+ const checks=tasks?'<div class="task">Check off as you go '+tasks.map(t=>'<label><input type="checkbox"> <span>'+t+'</span></label>').join('')+'</div>':''
+ const content=sections.slice(1).map((s,i)=>'<section class="'+(ranking&&i===1||!ranking&&i===mode%3?'spot':'')+'"><h2>'+s.title+'</h2>'+s.html+'</section>').join('')
+ return {css,thumbnail:art,html:'<article class="edition"><h1>'+title+'</h1>'+sections[0].html+art+checks+content+cite+'<a href="'+nextPath+'">'+label+' →</a></article>'}
+ },
+"wildcardz/charades-for-four":function four({title,sections}){
  const [intro,rules,play,score,access]=sections
  const turns=[
  ['Sun 1 → Sun 2','Peeling a banana','Walking a stubborn dog','Trying to wrap a giant present'],
@@ -87,6 +103,14 @@ const look='.bowl details{border-block-start:2px solid #aaaefa;padding:20px}.bow
  @media(prefers-reduced-motion:no-preference){.practice details[open] output{animation:tilt .4s ease-out}@keyframes tilt{from{transform:perspective(700px) rotateX(-70deg)}}}
  `,html:`<div class="stage"><h1>${title}</h1>${intro.html}<div class="practice"><small>Practice round</small><p>Choose a guesser. Face the screen toward the actors and let one of them open a clue. Close it before switching players.</p>${['PENGUIN','ROBOT','SURFING'].map((word,i)=>'<details name="clue"><summary>Reveal clue 0'+(i+1)+'</summary><output>'+word+'</output></details>').join('')}</div></div><div class="rules">${rules.map(r=>'<section><h2>'+r.title+'</h2><div>'+r.html+'</div></section>').join('')}</div>`}
 },
+"wildcardz/silent-party-games":function story({title,summary,sections}){
+ const {art,color,cite,nextPath,label,ranking,mode}={"art":"<div aria-hidden=\"true\" style=\"background:#81ffdc;color:#152034;padding:22px;display:flex;flex-direction:column;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;min-height:135px;font:bold 22px/1.2 system-ui;border-radius:20px\"><span style=\"transform:rotate(-4deg)\">6 players</span><span style=\"background:white;padding:9px 14px;border-radius:40px\">0 words</span></div>","color":"#81ffdc","cite":"","nextPath":"/blog/one-phone-charades","label":"One-phone charades","ranking":false,"mode":6}
+ const css='.edition{overflow-wrap:anywhere;max-width:46rem;margin:auto}.edition section{margin:2rem 0;padding-top:1rem;border-top:2px solid currentColor}.edition .spot{background:'+color+';color:#101d30;padding:1.2rem;border-radius:18px}.edition .spot h2,.edition .spot p{color:inherit}.edition h2{margin-top:0}.edition details{cursor:pointer}.edition footer{padding:1rem 0}.edition a{color:inherit;text-decoration:underline}.edition .task{display:flex;gap:9px;flex-wrap:wrap;margin:1rem 0}.edition .task label{background:'+color+';color:#152034;padding:.55rem;border-radius:8px}.edition input:checked+span{text-decoration:line-through}'
+ const tasks={3:['Pick four answers','Create link','Share challenge','Check Inbox'],6:['Mirror','Count','Wave'],7:['S','B','M'],9:['CAT','COLD','HEAD','PIG','BOOK'],10:['1–5','6–10','11–15','16–20','21–25'],12:['Shared','Personal','Repaid'],13:['1st','8th','15th','22nd','29th']}[mode]
+ const checks=tasks?'<div class="task">Check off as you go '+tasks.map(t=>'<label><input type="checkbox"> <span>'+t+'</span></label>').join('')+'</div>':''
+ const content=sections.slice(1).map((s,i)=>'<section class="'+(ranking&&i===1||!ranking&&i===mode%3?'spot':'')+'"><h2>'+s.title+'</h2>'+s.html+'</section>').join('')
+ return {css,thumbnail:art,html:'<article class="edition"><h1>'+title+'</h1>'+sections[0].html+art+checks+content+cite+'<a href="'+nextPath+'">'+label+' →</a></article>'}
+ },
 "wildcardz/solar-system-trivia":function story({title,sections}){
  const [intro,...parts]=sections
  const part=s=>'<section><h2>'+s.title+'</h2>'+s.html+'</section>'
